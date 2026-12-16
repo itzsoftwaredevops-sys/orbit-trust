@@ -6,7 +6,6 @@
   },
   "references": [
     { "path": "../shared" },
-    { "path": "../stellar-client" },
     { "path": "../api-client" }
   ],
   "include": ["src"]

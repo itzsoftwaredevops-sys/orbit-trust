@@ -1,4 +1,25 @@
-import { PROTOCOL_NAME } from '@orbit-trust/shared';
-
-/** Phase 0 scaffold. Typed REST v1 API client lands in Phase 3/8. */
-export const API_CLIENT_MODULE = `${PROTOCOL_NAME}:api-client`;
+export {
+  AuthenticationError,
+  AuthorizationError,
+  ContractExecutionError,
+  NetworkError,
+  NotFoundError,
+  OrbitTrustError,
+  PaymentError,
+  PolicyViolationError,
+  ProofVerificationError,
+  RateLimitError,
+  SettlementUnknownError,
+  ValidationError,
+  mapHttpError,
+  redactSensitiveObject,
+  redactSensitiveString,
+  type OrbitErrorOptions,
+} from './errors.js';
+export {
+  OrbitHttpClient,
+  type ApiEnvelope,
+  type OrbitHttpClientConfig,
+  type OrbitLogger,
+  type RequestOptions,
+} from './http.js';
