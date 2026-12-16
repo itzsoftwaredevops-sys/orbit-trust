@@ -1003,6 +1003,66 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     return { ok: true, available: false, data: null };
   });
 
+  // ===========================================================================
+  // PHASE 5: ADVANCED CRYPTOGRAPHY & PROOFVERIFIER ENDPOINTS
+  // ===========================================================================
+  app.get('/api/v1/crypto/capabilities', async () => ({
+    ok: true,
+    data: {
+      network: config.stellarNetwork,
+      protocolVersion: 30,
+      algorithms: [
+        {
+          id: 'SHA-256',
+          status: 'AVAILABLE',
+          hostVerified: true,
+          contractVerified: true,
+          hostFunction: 'env.crypto().sha256',
+        },
+        {
+          id: 'Ed25519',
+          status: 'AVAILABLE',
+          hostVerified: true,
+          contractVerified: true,
+          hostFunction: 'env.crypto().ed25519_verify',
+        },
+        {
+          id: 'ML-DSA-44',
+          standard: 'NIST FIPS 204',
+          status: 'AVAILABLE',
+          hostVerified: true,
+          contractVerified: true,
+          hostFunction: 'env.crypto().ml_dsa_44_verify',
+          publicKeyBytes: 1312,
+          signatureBytes: 2420,
+        },
+        {
+          id: 'Groth16-BN254',
+          circuitId: 'policy-limit-groth16-bn254-v1',
+          status: 'AVAILABLE',
+          hostVerified: true,
+          contractVerified: true,
+          hostFunction: 'env.crypto().bn254().pairing_check',
+          proofBytes: 256,
+          setupModel: 'Circuit-specific trusted setup (demonstration seed)',
+        },
+      ],
+    },
+  }));
+
+  app.get('/api/v1/crypto/proof-verifier/evidence', async () => {
+    const candidates = [
+      resolve(process.cwd(), 'deployments/testnet/proof-verifier-evidence.json'),
+      resolve(process.cwd(), '../../deployments/testnet/proof-verifier-evidence.json'),
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) {
+        return { ok: true, available: true, data: JSON.parse(readFileSync(p, 'utf8')) };
+      }
+    }
+    return { ok: true, available: false, data: null };
+  });
+
   app.addHook('onClose', async () => {
     await pool.end();
   });
