@@ -24,6 +24,9 @@
     "lint:contracts": "cargo clippy --workspace --all-targets -- -D warnings",
     "fmt:contracts": "cargo fmt --all -- --check",
     "check:testnet": "node scripts/check-testnet.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:migrate:status": "node scripts/db-migrate.mjs --status",
+    "db:seed": "node scripts/db-seed.mjs",
     "clean": "node -e \"const fs=require('fs'); for (const p of ['packages','apps','services']) { for (const d of fs.readdirSync(p)) { fs.rmSync(p+'/'+d+'/dist',{recursive:true,force:true}); } }\""
   },
   "devDependencies": {
