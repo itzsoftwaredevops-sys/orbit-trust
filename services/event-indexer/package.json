@@ -12,7 +12,6 @@
   "dependencies": {
     "@orbit-trust/shared": "*",
     "@orbit-trust/stellar-client": "*",
-    "drizzle-orm": "^0.41.0",
     "pg": "^8.14.1"
   },
   "devDependencies": {

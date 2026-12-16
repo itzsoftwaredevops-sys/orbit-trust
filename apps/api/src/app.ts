@@ -265,7 +265,10 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
   // ===========================================================================
   // AUTHENTICATION ENDPOINTS
   // ===========================================================================
-  app.post('/api/v1/auth/register', async (request, reply) => {
+  app.post(
+    '/api/v1/auth/register',
+    { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
+    async (request, reply) => {
     const body = z
       .object({
         email: z.string().email().max(255),
@@ -317,7 +320,10 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     });
   });
 
-  app.post('/api/v1/auth/login', async (request, reply) => {
+  app.post(
+    '/api/v1/auth/login',
+    { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
+    async (request, reply) => {
     const body = z
       .object({
         email: z.string().email(),
@@ -620,6 +626,13 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
         expiresAt: z.string().datetime(),
       })
       .parse(request.body);
+
+    if (BigInt(body.maxPerTx) > BigInt(body.maxCumulative)) {
+      return reply.status(400).send({
+        ok: false,
+        error: { code: 'INVALID_LIMITS', message: 'maxPerTx cannot exceed maxCumulative' },
+      });
+    }
 
     const existing = await pool.query<{ user_id: string | null; status: string }>(
       'SELECT user_id, status FROM policies WHERE id = $1',
