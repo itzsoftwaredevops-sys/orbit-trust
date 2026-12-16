@@ -35,3 +35,5 @@ export interface ContractAddresses {
   proofVerifier: string;
   reputationRegistry: string;
 }
+
+export * from './reputation.js';

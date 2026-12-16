@@ -33,6 +33,7 @@ export interface ApiContractsConfig {
   policyManager: string;
   trustEscrow: string;
   proofVerifier: string;
+  reputationRegistry: string;
 }
 
 export interface ApiPaymentConfig {
@@ -71,6 +72,7 @@ function loadManifestContracts(): ApiContractsConfig {
           policyManager: { contractId: string };
           trustEscrow: { contractId: string };
           proofVerifier?: { contractId: string };
+          reputationRegistry?: { contractId: string };
         };
       };
       return {
@@ -80,6 +82,9 @@ function loadManifestContracts(): ApiContractsConfig {
         proofVerifier:
           m.contracts.proofVerifier?.contractId ??
           'CCPZY7LE5X6TZJETXPGXYZC7SYXWXO4BCX4IENQHA2UUI2L6XTGTB2VV',
+        reputationRegistry:
+          m.contracts.reputationRegistry?.contractId ??
+          'CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5',
       };
     }
   }
@@ -90,6 +95,9 @@ function loadManifestContracts(): ApiContractsConfig {
     proofVerifier:
       process.env.PROOF_VERIFIER_CONTRACT_ID ??
       'CCPZY7LE5X6TZJETXPGXYZC7SYXWXO4BCX4IENQHA2UUI2L6XTGTB2VV',
+    reputationRegistry:
+      process.env.REPUTATION_REGISTRY_CONTRACT_ID ??
+      'CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5',
   };
 }
 
@@ -117,6 +125,8 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
       policyManager: env.POLICY_MANAGER_CONTRACT_ID || manifestContracts.policyManager,
       trustEscrow: env.TRUST_ESCROW_CONTRACT_ID || manifestContracts.trustEscrow,
       proofVerifier: env.PROOF_VERIFIER_CONTRACT_ID || manifestContracts.proofVerifier,
+      reputationRegistry:
+        env.REPUTATION_REGISTRY_CONTRACT_ID || manifestContracts.reputationRegistry,
     },
     payment: {
       facilitatorSecretKey: parsed.X402_FACILITATOR_SECRET_KEY || undefined,

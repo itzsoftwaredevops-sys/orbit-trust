@@ -1,0 +1,145 @@
+{
+  "phase": 7,
+  "network": "testnet",
+  "protocolVersion": 30,
+  "executedAt": "2026-12-16T12:18:21.338Z",
+  "contractId": "CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5",
+  "contractExplorerUrl": "https://stellar.expert/explorer/testnet/contract/CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5",
+  "wasmSha256": "897439f8ebba3ffd7e72882b32539b9e17a1575cc3ff2c45e27371dae85b7bc4",
+  "adminPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+  "authorizedIssuerPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+  "linkedTrustEscrowContractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+  "transactions": {
+    "deploy": {
+      "txHash": "0e934d9c72c015f04a24a5f83bdce4a477dd496d3c5dc29473d26e68e223a77d",
+      "ledger": 6279973,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0e934d9c72c015f04a24a5f83bdce4a477dd496d3c5dc29473d26e68e223a77d"
+    },
+    "initialize": {
+      "txHash": "11dbfc6f958eb35daf2cd8b4b1ad6ba8d4783d5b73e502e94a22d40dbddce9a7",
+      "ledger": 6279974,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/11dbfc6f958eb35daf2cd8b4b1ad6ba8d4783d5b73e502e94a22d40dbddce9a7"
+    },
+    "setTrustEscrow": {
+      "txHash": "34dfaf317794398a0e62c0a3524102eb71e549559db486d44a8e88fb4541189c",
+      "ledger": 6279975,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/34dfaf317794398a0e62c0a3524102eb71e549559db486d44a8e88fb4541189c"
+    },
+    "registerIssuer": {
+      "txHash": "0747c9495985adfdcffc53d3479fee15edd4d88cfe94ff2382f050cbd3aeabe7",
+      "ledger": 6279976,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0747c9495985adfdcffc53d3479fee15edd4d88cfe94ff2382f050cbd3aeabe7"
+    },
+    "recordCompletion": {
+      "recordId": "4b2ec57c213d3c6c05978529322385d8f1d901b44964f4494acb1edf93a0ae7d",
+      "sourceAgreementId": "34df0584a8b95c197afde9a18b8fd7ec20f282f15e556362235c86d8d8103c63",
+      "amountStroops": "10000000",
+      "txHash": "e9d6657efd192a7c276fcf1b9fbe5675fd3709e1c1a86b2271e4729d63e6c57d",
+      "ledger": 6279977,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/e9d6657efd192a7c276fcf1b9fbe5675fd3709e1c1a86b2271e4729d63e6c57d"
+    },
+    "recordPaymentSettlement": {
+      "recordId": "5ef2543af664e434a454d5cca547398be0e3586405a2101dc723aaa81538a136",
+      "sourcePaymentTxHash": "238d97d6a7b75064b3575d4a13d12c8d57d0dc915365dededd141e00c51840aa",
+      "amountStroops": "5000000",
+      "txHash": "224dbb7f36b1bd31ee3a7fbcda1ac594e3cafdd8d185de4457c8f5c38f76d0c4",
+      "ledger": 6279978,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/224dbb7f36b1bd31ee3a7fbcda1ac594e3cafdd8d185de4457c8f5c38f76d0c4"
+    },
+    "recordDisputeOutcome": {
+      "recordId": "6ba784159d89e8e8e5e80eaf47e783d7a2e28585144d316cdba5abf589aa3aff",
+      "sourceId": "06b7fbdc1ff3335ccfe4b464f7c3ebab019cf8831f5b29e8cbbc92a5acfd3258",
+      "outcome": "ResolvedForProvider",
+      "txHash": "c39db8a22aac278a7882ac650c92ea1cbb304add3b096bb20feb85ec6c7726b1",
+      "ledger": 6279979,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/c39db8a22aac278a7882ac650c92ea1cbb304add3b096bb20feb85ec6c7726b1"
+    }
+  },
+  "negativeOnChainTests": [
+    {
+      "scenario": "Unregistered issuer attempting record_completion",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Contract simulation failed for record_completion: HostError: Error(Contract, #5)"
+    },
+    {
+      "scenario": "Duplicate source record for same Phase 4 agreement",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Contract simulation failed for record_completion: HostError: Error(Contract, #10)"
+    }
+  ],
+  "verifiedOnChainSummary": {
+    "agent_id": "081ea8e930f815fa380360993555c337359dc19b009dc5735870ce2510f176c2",
+    "cancellations": 0,
+    "completions": 1,
+    "disputes": 0,
+    "failures": 0,
+    "last_updated_at": "1797423549",
+    "refunds": 0,
+    "resolved_for_buyer": 0,
+    "resolved_for_provider": 1,
+    "settlements": 1,
+    "total_records": 3,
+    "total_settled_amount": "15000000"
+  },
+  "verifiedOnChainHistoryCount": 3,
+  "indexerVerification": {
+    "firstRun": {
+      "contractName": "ReputationRegistry",
+      "contractId": "CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5",
+      "startLedger": 6279972,
+      "endLedger": 6280033,
+      "fetchedCount": 9,
+      "insertedCount": 9,
+      "duplicatesSkipped": 0,
+      "verifiedTxCount": 6
+    },
+    "replayRun": {
+      "contractName": "ReputationRegistry",
+      "contractId": "CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5",
+      "startLedger": 6279972,
+      "endLedger": 6280034,
+      "fetchedCount": 9,
+      "insertedCount": 0,
+      "duplicatesSkipped": 9,
+      "verifiedTxCount": 6
+    },
+    "backfillMs": 5013,
+    "zeroDuplicatesOnReplay": true
+  },
+  "derivedScoreSnapshot": {
+    "scoreVersion": "reputation-score-v1",
+    "agentIdHex": "081ea8e930f815fa380360993555c337359dc19b009dc5735870ce2510f176c2",
+    "authoritative": false,
+    "enforcementLayer": "OFF_CHAIN_DERIVED",
+    "compositeScoreBps": 7933,
+    "rawScoreBps": 9333,
+    "confidenceTier": "MODERATE_CONFIDENCE",
+    "confidenceWeightBps": 7000,
+    "antiSybilClassification": "NORMAL",
+    "verifiedRecordCount": 3,
+    "uniqueCounterparties": 1,
+    "totalSettledStroops": "15000000",
+    "components": {
+      "completionReliabilityBps": 10000,
+      "settlementReliabilityBps": 10000,
+      "evidenceIntegrityBps": 10000,
+      "disputeResolutionBps": 10000,
+      "counterpartyDiversityBps": 3333
+    },
+    "counts": {
+      "completions": 1,
+      "settlements": 1,
+      "disputes": 0,
+      "resolvedForBuyer": 0,
+      "resolvedForProvider": 1,
+      "refunds": 0,
+      "cancellations": 0,
+      "failures": 0
+    },
+    "flags": [],
+    "methodologyNote": "reputation-score-v1: deterministic off-chain metric derived strictly from confirmed, non-superseded on-chain ReputationRegistry records with sample-size confidence dampening. Not an objective guarantee of trustworthiness."
+  },
+  "scoreCalculationMs": 2
+}
