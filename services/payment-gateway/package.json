@@ -6,9 +6,18 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "test": "node --test dist/payment.test.js"
   },
   "dependencies": {
-    "@orbit-trust/shared": "*"
+    "@orbit-trust/policy-engine": "*",
+    "@orbit-trust/shared": "*",
+    "@orbit-trust/stellar-client": "*",
+    "@x402/core": "2.34.0",
+    "@x402/stellar": "2.34.0",
+    "pg": "^8.14.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.11"
   }
 }
