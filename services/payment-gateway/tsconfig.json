@@ -4,6 +4,10 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "references": [{ "path": "../../packages/shared" }],
+  "references": [
+    { "path": "../../packages/shared" },
+    { "path": "../../packages/policy-engine" },
+    { "path": "../../packages/stellar-client" }
+  ],
   "include": ["src"]
 }

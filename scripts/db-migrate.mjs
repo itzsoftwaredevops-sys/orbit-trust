@@ -21,7 +21,7 @@ const DATABASE_URL =
   process.env.DATABASE_URL || 'postgresql://orbit:orbit_dev_password@127.0.0.1:5433/orbit_trust';
 
 function sha256(content) {
-  return createHash('sha256').update(content, 'utf8').digest('hex');
+  return createHash('sha256').update(content.replace(/\r\n/g, '\n'), 'utf8').digest('hex');
 }
 
 async function ensureMigrationsTable(client) {
