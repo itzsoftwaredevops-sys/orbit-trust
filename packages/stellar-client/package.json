@@ -6,9 +6,11 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "test": "node --test dist/index.test.js"
   },
   "dependencies": {
-    "@orbit-trust/shared": "*"
+    "@orbit-trust/shared": "*",
+    "@stellar/stellar-sdk": "^17.4.0"
   }
 }
