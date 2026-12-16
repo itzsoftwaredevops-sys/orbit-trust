@@ -4,8 +4,8 @@
 
 ORBIT TRUST is a decentralized trust and financial coordination protocol for autonomous AI agents built on **Stellar Testnet** and **Soroban (Rust)** smart contracts.
 
-> **Current Build Phase:** Phase 6 — Agentic Payments, x402 V2, Stellar Payment Adapter & Verifiable Payment Receipts (**Completed & Exit-Gate Passed — `v0.6.0-rc.1`**).
-> Live Stellar Testnet HTTP `402 Payment Required` → policy-gated `@x402/stellar@2.34.0` Soroban auth signing → on-chain 0.5 XLM settlement (`238d97d6...`, Ledger `6279526`) → immutable RPC-verified PostgreSQL receipt → HTTP `409` replay rejection. Reputation and full Next.js dashboard are scheduled for Phases 7–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_6_CLOSURE_REPORT.md](docs/PHASE_6_CLOSURE_REPORT.md).
+> **Current Build Phase:** Phase 7 — `ReputationRegistry`, Verifiable Agent History, Trust Scoring & Reputation Integrity (**Completed & Exit-Gate Passed — `v0.7.0-rc.1`**).
+> All **5 Soroban smart contracts** (`AgentRegistry`, `PolicyManager`, `TrustEscrow`, `ProofVerifier`, `ReputationRegistry`) are now deployed and live-verified on **Stellar Testnet (Protocol 30)** with replay-safe event indexing, deterministic `reputation-score-v1` scoring, and Anti-Sybil controls. Full Next.js dashboard polish and hackathon packaging are scheduled for Phases 8–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_7_CLOSURE_REPORT.md](docs/PHASE_7_CLOSURE_REPORT.md).
 
 ## Problem & Vision
 
@@ -60,7 +60,7 @@ Deployed & verified on **Stellar Testnet** (Protocol `30`). See [deployments/tes
 | `PolicyManager` | `CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7` | **Deployed & Live-Verified (Phase 2)** |
 | `TrustEscrow` | `CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX` | **Deployed & Live-Verified (Phase 2)** |
 | `ProofVerifier` | `CCPZY7LE5X6TZJETXPGXYZC7SYXWXO4BCX4IENQHA2UUI2L6XTGTB2VV` | **Deployed & Live-Verified (Phase 5: Ed25519, ML-DSA-44, Groth16 BN254)** |
-| `ReputationRegistry` | _Deferred to Phase 7_ | Scaffolded |
+| `ReputationRegistry` | `CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5` | **Deployed & Live-Verified (Phase 7)** |
 
 ## Local Setup
 
@@ -90,11 +90,11 @@ npm run build
 npm test
 ```
 
-## Known Limitations (as of Phase 6 — `v0.6.0-rc.1`)
+## Known Limitations (as of Phase 7 — `v0.7.0-rc.1`)
 
-- `ReputationRegistry` remains a minimal compilable scaffold scheduled for Phase 7.
 - MPP (`MppProtocolAdapter`) implements authentic challenge/credential parsing and validation, but `stellarMethodSupported` is `false` until a ratified Stellar MPP payment method specification is published; live Stellar HTTP payments execute over official `@x402/stellar@2.34.0` (x402 V2).
 - `apps/web` is a lightweight dark-first operational console; the full Next.js dashboard and TypeScript SDK polish are scheduled for Phase 8.
+- Reputation scores (`reputation-score-v1`) are deterministic off-chain metrics derived from on-chain `ReputationRegistry` records and are not an objective guarantee of future agent behavior.
 - All deployments and settlements are strictly **Stellar Testnet** (`Protocol 30`) only; Mainnet is disabled by default.
 
 ## Security & Contributing
