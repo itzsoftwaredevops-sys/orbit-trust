@@ -31,3 +31,13 @@
 - **Context:** During Phase 0 validation, `cargo build --workspace --target wasm32v1-none --release` failed because `soroban-sdk v30.0.0`'s build script enforces `STELLAR_CLI_VERSION >= 30.0.0` and requires invocation via `stellar contract build`.
 - **Decision:** Standardize on `stellar-cli 30.0.1` (`stellar-xdr 30.0.0`) locally and in GitHub Actions CI, and use `stellar contract build` as the `build:contracts` workspace script.
 - **Rationale:** Matches live Stellar Testnet Protocol 30 and ensures reproducible, officially supported Soroban Wasm builds without bypassing SDK guards.
+
+## ADR-006: Phase 1 Contract Security Architecture (Error Ranges, CEI, Reservations, TTL)
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Decision:**
+  1. Partition `#[contracterror]` numeric codes cleanly across contracts (`100..=199` AgentRegistry, `200..=299` PolicyManager, `300..=399` TrustEscrow).
+  2. Enforce two-phase spending reservations (`authorize_spend` -> `record_spend` / `release_reservation`) with persistent `request_id` replay locks so concurrent or repeated requests cannot bypass cumulative quotas.
+  3. Enforce Checks-Effects-Interactions (CEI) in `TrustEscrow` prior to every `soroban_sdk::token::Client::transfer`, with `Settled`, `Refunded`, and `Cancelled` as terminal states.
+  4. Use typed `#[contractevent]` structs (SDK 30 standard) and bump instance/persistent TTLs to 518,400 ledgers (~30 days) on every state mutation.
+- **Rationale:** Provides auditable, deterministic financial security on-chain while avoiding tight coupling to deferred Phase 5/7 contracts.
