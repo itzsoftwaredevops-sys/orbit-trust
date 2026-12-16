@@ -48,3 +48,9 @@
 - **Context:** Live Testnet deployment against `@stellar/stellar-sdk@17.4.0` confirmed Soroban `InvokeHostFunction` transactions forbid classic Stellar memos.
 - **Decision:** Omit classic memos from Soroban contract invocations in `OrbitStellarClient`, enforce Testnet-only passphrases/endpoints in `assertTestnetOnly()`, and separate browser wallet signing (`FreighterBrowserWalletAdapter`) from CLI/server Testnet signing (`KeypairTestnetSigner`).
 - **Rationale:** Prevents runtime transaction build failures and enforces strict frontend/secret isolation.
+
+## ADR-008: Phase 3 Database Stack (pg + Drizzle + Explicit SQL Migrations, No Redis)
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Decision:** Use `pg` + `drizzle-orm` with explicit checksum-verified SQL migrations (`infrastructure/database/migrations/0001_initial_schema.sql` + `.down.sql`), Fastify 5 + Zod + OpenAPI 3.0.3, and native `scrypt` password hashing. Omit Redis in Phase 3 since PostgreSQL cleanly handles sessions, idempotency keys, and indexer cursors. Locally validate against native PostgreSQL 19 (`.local-pgdata` on port `5433`) while maintaining `docker-compose.yml` (`postgres:16-alpine`) for Docker hosts.
+- **Rationale:** Minimizes disk footprint and native binary friction while ensuring 100% SQL auditability and reproducible migrations.
