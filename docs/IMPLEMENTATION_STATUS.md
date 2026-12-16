@@ -1,6 +1,6 @@
 # ORBIT TRUST — Implementation Status Matrix & Known Issues
 
-_Last updated: Phase 8 Closure (2026-12-16) — Release Candidate `v0.8.0-rc.1`_
+_Last updated: Phase 9 Closure (2026-12-17) — Release Candidate `v0.9.0-rc.1`_
 
 ## Implementation Status Matrix
 
@@ -17,7 +17,7 @@ _Last updated: Phase 8 Closure (2026-12-16) — Release Candidate `v0.8.0-rc.1`_
 | Phase 6 | Agentic Payments (x402 V2, Stellar, MPP) | **Completed (Exit Gate Passed)** | Official `@x402/stellar@2.34.0` live 0.5 XLM Testnet settlement (`238d97d6...`, Ledger `6279526`), immutable RPC-verified receipts, HTTP 409 replay protection, honest MPP adapter, `v0.6.0-rc.1`; see [PHASE_6_CLOSURE_REPORT.md](PHASE_6_CLOSURE_REPORT.md) |
 | Phase 7 | `ReputationRegistry`, Verifiable History & Scoring | **Completed (Exit Gate Passed)** | All 5 Soroban contracts now LIVE on Testnet (`ReputationRegistry` `CBCQL...5ED5`), 9 events indexed with 0-duplicate replay, `reputation-score-v1` + Anti-Sybil, `v0.7.0-rc.1`; see [PHASE_7_CLOSURE_REPORT.md](PHASE_7_CLOSURE_REPORT.md) |
 | Phase 8 | Next.js 15 Dashboard & `@orbit-trust/sdk` | **Completed (Exit Gate Passed)** | Patched Next.js `15.5.31` App Router Dashboard (13 routes), typed `@orbit-trust/sdk@0.8.0-rc.1` (12 modules, `npm pack --dry-run` verified), 3 runnable examples, full-stack integration verified, `v0.8.0-rc.1`; see [PHASE_8_CLOSURE_REPORT.md](PHASE_8_CLOSURE_REPORT.md) |
-| Phase 9 | Independent & Security Verification | Planned | Full end-to-end & adversarial suites |
+| Phase 9 | Independent Security Verification & Assurance | **Completed (Conditionally Passed — Verdict B)** | 5 findings remediated (`FIND-001`–`005`), 700-case property fuzzing, live 5-contract Testnet RPC reconciliation (0 discrepancies), 0-match secret scan, `v0.9.0-rc.1`; see [PHASE_9_CLOSURE_REPORT.md](PHASE_9_CLOSURE_REPORT.md) |
 | Phase 10 | Hackathon Submission Package | Planned | Public repo, Testnet evidence, demo |
 
 ## Known Issues & Environment Register
