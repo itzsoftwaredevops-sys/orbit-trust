@@ -4,6 +4,9 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "references": [{ "path": "../shared" }],
+  "references": [
+    { "path": "../shared" },
+    { "path": "../stellar-client" }
+  ],
   "include": ["src"]
 }
