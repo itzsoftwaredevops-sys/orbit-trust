@@ -4,6 +4,10 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "references": [{ "path": "../../packages/shared" }],
+  "references": [
+    { "path": "../../packages/shared" },
+    { "path": "../agent-runtime" },
+    { "path": "../../services/event-indexer" }
+  ],
   "include": ["src"]
 }

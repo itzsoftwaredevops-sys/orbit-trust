@@ -1,4 +1,14 @@
-import { PROTOCOL_NAME } from '@orbit-trust/shared';
-
-/** Phase 0 scaffold. Autonomous agent execution runtime lands in Phase 4. */
-export const AGENT_RUNTIME_APP = `${PROTOCOL_NAME}:agent-runtime`;
+export { ResearchBot } from './buyer-agent.js';
+export { DataAgent } from './provider-agent.js';
+export {
+  runAutonomousEscrowWorkflow,
+  type RunAutonomousWorkflowParams,
+} from './orchestrator.js';
+export type {
+  AgentCapability,
+  AgentIdentityRecord,
+  AutonomousWorkflowResult,
+  EnforcementLayer,
+  ServiceProposal,
+  WorkflowTraceStep,
+} from './types.js';

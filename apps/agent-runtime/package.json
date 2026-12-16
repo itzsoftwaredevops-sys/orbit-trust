@@ -6,9 +6,14 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "test": "node --test dist/runtime.test.js"
   },
   "dependencies": {
-    "@orbit-trust/shared": "*"
+    "@orbit-trust/crypto": "*",
+    "@orbit-trust/evidence-service": "*",
+    "@orbit-trust/policy-engine": "*",
+    "@orbit-trust/shared": "*",
+    "@orbit-trust/stellar-client": "*"
   }
 }
