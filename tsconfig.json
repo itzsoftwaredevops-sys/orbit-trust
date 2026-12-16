@@ -1,0 +1,19 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared" },
+    { "path": "packages/crypto" },
+    { "path": "packages/stellar-client" },
+    { "path": "packages/policy-engine" },
+    { "path": "packages/api-client" },
+    { "path": "packages/sdk" },
+    { "path": "services/event-indexer" },
+    { "path": "services/evidence-service" },
+    { "path": "services/proof-service" },
+    { "path": "services/payment-gateway" },
+    { "path": "apps/api" },
+    { "path": "apps/web" },
+    { "path": "apps/agent-runtime" },
+    { "path": "apps/demo-agents" }
+  ]
+}

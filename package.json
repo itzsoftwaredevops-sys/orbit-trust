@@ -1,0 +1,33 @@
+{
+  "name": "orbit-trust",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ORBIT TRUST — Decentralized trust and financial coordination protocol for autonomous AI agents on Stellar Soroban",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "build": "npm run build:ts && npm run build:contracts",
+    "build:ts": "npm run build --workspaces --if-present",
+    "build:contracts": "stellar contract build",
+    "typecheck": "tsc -b tsconfig.json",
+    "test": "npm run test:ts && npm run test:contracts",
+    "test:ts": "npm run test --workspaces --if-present",
+    "test:contracts": "cargo test --workspace",
+    "lint:contracts": "cargo clippy --workspace --all-targets -- -D warnings",
+    "fmt:contracts": "cargo fmt --all -- --check",
+    "check:testnet": "node scripts/check-testnet.mjs",
+    "clean": "node -e \"const fs=require('fs'); for (const p of ['packages','apps','services']) { for (const d of fs.readdirSync(p)) { fs.rmSync(p+'/'+d+'/dist',{recursive:true,force:true}); } }\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.8.2"
+  }
+}

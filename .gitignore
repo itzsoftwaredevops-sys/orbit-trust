@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+target/
+*.wasm
+!tests/fixtures/*.wasm
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+.stellar/identity/
+
+# Logs and caches
+*.log
+npm-debug.log*
+.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# Coverage and test artifacts
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+test_snapshots/
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local storage
+data/evidence/
+*.sqlite
+*.db
