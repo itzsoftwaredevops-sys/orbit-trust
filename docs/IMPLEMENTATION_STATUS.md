@@ -1,6 +1,6 @@
 # ORBIT TRUST — Implementation Status Matrix & Known Issues
 
-_Last updated: Phase 1 Closure (2026-12-16) — Release Candidate `v0.1.0-rc.1`_
+_Last updated: Phase 2 Closure (2026-12-16) — Release Candidate `v0.2.0-rc.1`_
 
 ## Implementation Status Matrix
 
@@ -8,9 +8,9 @@ _Last updated: Phase 1 Closure (2026-12-16) — Release Candidate `v0.1.0-rc.1`_
 | :--- | :--- | :--- | :--- |
 | Phase 0 | Monorepo & Workspaces (npm + Cargo) | **Completed (Exit Gate Passed)** | Baseline commit `0b7f08178da548412a46c766df6292e473558d37` |
 | Phase 0 | Architecture Docs, ADRs, CI, Env Template | **Completed (Exit Gate Passed)** | See [PHASE_0_CLOSURE_REPORT.md](PHASE_0_CLOSURE_REPORT.md) |
-| Phase 1 | `AgentRegistry`, `PolicyManager`, `TrustEscrow` | **Completed (Exit Gate Passed)** | 28/28 Rust tests (unit + adversarial + invariant), 0 clippy warnings, all 5 Wasm contracts built via `stellar 30.0.1`; see [PHASE_1_CLOSURE_REPORT.md](PHASE_1_CLOSURE_REPORT.md) |
-| Phase 1 | `ProofVerifier` & `ReputationRegistry` | **Deferred (Scaffolded)** | Minimal `version()` scaffolds only; scheduled for Phase 5 and Phase 7 respectively |
-| Phase 2 | `stellar-client` & Testnet Deployment | Planned | Live Testnet RPC connectivity verified (Protocol 30) |
+| Phase 1 | `AgentRegistry`, `PolicyManager`, `TrustEscrow` | **Completed (Exit Gate Passed)** | 28/28 Rust tests, `v0.1.0-rc.1`; see [PHASE_1_CLOSURE_REPORT.md](PHASE_1_CLOSURE_REPORT.md) |
+| Phase 1 | `ProofVerifier` & `ReputationRegistry` | **Deferred (Scaffolded)** | Minimal `version()` scaffolds only; scheduled for Phase 5 and Phase 7 |
+| Phase 2 | `@orbit-trust/stellar-client` & Testnet Deployment | **Completed (Exit Gate Passed)** | 3 core contracts live on Testnet, 23 confirmed txs, 4 rejections, 23 RPC events; see [PHASE_2_CLOSURE_REPORT.md](PHASE_2_CLOSURE_REPORT.md) |
 | Phase 3 | PostgreSQL Schema, REST v1 API, Indexer | Planned | `docker-compose.yml` prepared |
 | Phase 4 | Buyer & Provider Demo Agents | Planned | Deterministic task workflow |
 | Phase 5 | `ProofVerifier`, Signatures, ML-DSA, ZK | Planned | Cryptographic honesty & test vectors required |

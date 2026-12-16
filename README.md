@@ -4,8 +4,8 @@
 
 ORBIT TRUST is a decentralized trust and financial coordination protocol for autonomous AI agents built on **Stellar Testnet** and **Soroban (Rust)** smart contracts.
 
-> **Current Build Phase:** Phase 1 — Contract Infrastructure (**Completed & Exit-Gate Passed — `v0.1.0-rc.1`**).
-> `AgentRegistry`, `PolicyManager`, and `TrustEscrow` are implemented, tested (28/28 Rust tests including adversarial & invariant suites), and compiled to optimized Soroban Wasm. Testnet deployment, backend API, agent runtime, cryptographic verification, payments, reputation, and dashboard UI are scheduled for Phases 2–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_1_CLOSURE_REPORT.md](docs/PHASE_1_CLOSURE_REPORT.md).
+> **Current Build Phase:** Phase 2 — Stellar Blockchain Integration & Live Testnet Verification (**Completed & Exit-Gate Passed — `v0.2.0-rc.1`**).
+> `AgentRegistry`, `PolicyManager`, and `TrustEscrow` are deployed, initialized, and live-verified on Stellar Testnet (23 confirmed transactions, 4 expected rejections, 23 Soroban events). Backend API, agent runtime, cryptographic verification, payments, reputation, and dashboard UI are scheduled for Phases 3–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_2_CLOSURE_REPORT.md](docs/PHASE_2_CLOSURE_REPORT.md).
 
 ## Problem & Vision
 
@@ -52,15 +52,15 @@ See:
 
 ## Contract IDs (Stellar Testnet)
 
-Contracts have not yet been deployed (scheduled for **Phase 2**).
+Deployed & verified on **Stellar Testnet** (Protocol `30`). See [deployments/testnet/deployment-manifest.json](deployments/testnet/deployment-manifest.json) and [docs/demo/TESTNET_EVIDENCE.md](docs/demo/TESTNET_EVIDENCE.md).
 
 | Contract | Testnet Contract ID | Status |
 | :--- | :--- | :--- |
-| `AgentRegistry` | _Pending Phase 2 deployment_ | Implemented & Tested (14 exports, 12.3 KB Wasm) |
-| `PolicyManager` | _Pending Phase 2 deployment_ | Implemented & Tested (14 exports, 17.6 KB Wasm) |
-| `TrustEscrow` | _Pending Phase 2 deployment_ | Implemented & Tested (16 exports, 19.2 KB Wasm) |
-| `ProofVerifier` | _Pending Phase 2/5_ | Scaffolded (Phase 5) |
-| `ReputationRegistry` | _Pending Phase 2/7_ | Scaffolded (Phase 7) |
+| `AgentRegistry` | `CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP` | **Deployed & Live-Verified (Phase 2)** |
+| `PolicyManager` | `CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7` | **Deployed & Live-Verified (Phase 2)** |
+| `TrustEscrow` | `CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX` | **Deployed & Live-Verified (Phase 2)** |
+| `ProofVerifier` | _Deferred to Phase 5_ | Scaffolded |
+| `ReputationRegistry` | _Deferred to Phase 7_ | Scaffolded |
 
 ## Local Setup
 

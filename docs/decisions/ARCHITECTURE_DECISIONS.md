@@ -41,3 +41,10 @@
   3. Enforce Checks-Effects-Interactions (CEI) in `TrustEscrow` prior to every `soroban_sdk::token::Client::transfer`, with `Settled`, `Refunded`, and `Cancelled` as terminal states.
   4. Use typed `#[contractevent]` structs (SDK 30 standard) and bump instance/persistent TTLs to 518,400 ledgers (~30 days) on every state mutation.
 - **Rationale:** Provides auditable, deterministic financial security on-chain while avoiding tight coupling to deferred Phase 5/7 contracts.
+
+## ADR-007: Soroban No-Memo Rule & Wallet Signer Separation
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Context:** Live Testnet deployment against `@stellar/stellar-sdk@17.4.0` confirmed Soroban `InvokeHostFunction` transactions forbid classic Stellar memos.
+- **Decision:** Omit classic memos from Soroban contract invocations in `OrbitStellarClient`, enforce Testnet-only passphrases/endpoints in `assertTestnetOnly()`, and separate browser wallet signing (`FreighterBrowserWalletAdapter`) from CLI/server Testnet signing (`KeypairTestnetSigner`).
+- **Rationale:** Prevents runtime transaction build failures and enforces strict frontend/secret isolation.
