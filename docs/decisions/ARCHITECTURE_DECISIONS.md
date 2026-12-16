@@ -60,3 +60,10 @@
 - **Status:** Accepted
 - **Decision:** Implement `ProofVerifier` using Stellar Protocol 30's native `env.crypto().ed25519_verify`, `env.crypto().ml_dsa_44_verify` (NIST FIPS 204), and `env.crypto().bn254().{g1_msm, g1_add, pairing_check}` for Groth16 BN254 spending-limit proofs (`SpendingLimitCircuit`), keeping off-chain prover dependencies strictly in `[dev-dependencies]` so `proof_verifier.wasm` stays compact (`13,685 bytes`).
 - **Rationale:** Achieves genuine on-chain cryptographic verification without trusted off-chain attestation intermediaries while maintaining honest disclosure of Groth16's trusted-setup model and Ed25519 account boundaries.
+
+## ADR-010: Official `@x402/stellar@2.34.0` Self-Hosted Testnet Facilitator & Honest MPP Boundary
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Context:** Phase 6 requires real Stellar Testnet HTTP 402 agentic payments without paid third-party cloud infrastructure, plus clean MPP protocol interoperability without fabricating unsupported payment methods.
+- **Decision:** Adopt official `@x402/core@2.34.0` and `@x402/stellar@2.34.0` inside `services/payment-gateway`, running a self-hosted Testnet facilitator (`OrbitStellarX402Facilitator`, `areFeesSponsored: true`) sponsored by the local Testnet deployer identity. Enforce `@orbit-trust/policy-engine` and Testnet-only asset allowlists before signing any Soroban SEP-41 authorization entry, protect against replay via deterministic SHA-256 payload hashing + PostgreSQL uniqueness (`0002_agentic_payments.sql`), and verify every settlement independently via Soroban RPC before issuing immutable receipts. Implement `MppProtocolAdapter` with authentic `WWW-Authenticate: Payment` / `Authorization: Payment` / `Payment-Receipt` semantics while explicitly reporting `stellarMethodSupported: false`.
+- **Rationale:** Guarantees real, reproducible Stellar Testnet execution with zero third-party hosting cost, strict spending policy enforcement, and 100% honest protocol status disclosure.

@@ -4,8 +4,8 @@
 
 ORBIT TRUST is a decentralized trust and financial coordination protocol for autonomous AI agents built on **Stellar Testnet** and **Soroban (Rust)** smart contracts.
 
-> **Current Build Phase:** Phase 5 — Advanced Cryptographic Verification (**Completed & Exit-Gate Passed — `v0.5.0-rc.1`**).
-> `ProofVerifier` is deployed and live-verified on Stellar Testnet with native Protocol 30 on-chain **Ed25519**, **NIST FIPS 204 ML-DSA-44**, and **Groth16 BN254 Zero-Knowledge Proof** verification. Agentic payments, reputation, and full Next.js dashboard are scheduled for Phases 6–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_5_CLOSURE_REPORT.md](docs/PHASE_5_CLOSURE_REPORT.md).
+> **Current Build Phase:** Phase 6 — Agentic Payments, x402 V2, Stellar Payment Adapter & Verifiable Payment Receipts (**Completed & Exit-Gate Passed — `v0.6.0-rc.1`**).
+> Live Stellar Testnet HTTP `402 Payment Required` → policy-gated `@x402/stellar@2.34.0` Soroban auth signing → on-chain 0.5 XLM settlement (`238d97d6...`, Ledger `6279526`) → immutable RPC-verified PostgreSQL receipt → HTTP `409` replay rejection. Reputation and full Next.js dashboard are scheduled for Phases 7–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_6_CLOSURE_REPORT.md](docs/PHASE_6_CLOSURE_REPORT.md).
 
 ## Problem & Vision
 
@@ -90,11 +90,12 @@ npm run build
 npm test
 ```
 
-## Known Limitations (Phase 0)
+## Known Limitations (as of Phase 6 — `v0.6.0-rc.1`)
 
-- All five Soroban contracts are currently minimal compilable scaffolds; financial logic lands in Phase 1 and Phase 5/7.
-- Backend API, database schema, autonomous agent runtime, cryptographic verifiers, payment adapters, and web dashboard are scaffolded only.
-- No Testnet contract deployments or transactions exist yet.
+- `ReputationRegistry` remains a minimal compilable scaffold scheduled for Phase 7.
+- MPP (`MppProtocolAdapter`) implements authentic challenge/credential parsing and validation, but `stellarMethodSupported` is `false` until a ratified Stellar MPP payment method specification is published; live Stellar HTTP payments execute over official `@x402/stellar@2.34.0` (x402 V2).
+- `apps/web` is a lightweight dark-first operational console; the full Next.js dashboard and TypeScript SDK polish are scheduled for Phase 8.
+- All deployments and settlements are strictly **Stellar Testnet** (`Protocol 30`) only; Mainnet is disabled by default.
 
 ## Security & Contributing
 

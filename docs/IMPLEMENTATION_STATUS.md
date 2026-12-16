@@ -1,6 +1,6 @@
 # ORBIT TRUST — Implementation Status Matrix & Known Issues
 
-_Last updated: Phase 5 Closure (2026-12-16) — Release Candidate `v0.5.0-rc.1`_
+_Last updated: Phase 6 Closure (2026-12-16) — Release Candidate `v0.6.0-rc.1`_
 
 ## Implementation Status Matrix
 
@@ -14,7 +14,7 @@ _Last updated: Phase 5 Closure (2026-12-16) — Release Candidate `v0.5.0-rc.1`_
 | Phase 3 | PostgreSQL Schema, REST v1 API, Event Indexer | **Completed (Exit Gate Passed)** | 13-entity schema, Fastify v1 + OpenAPI, 23/23 Phase 2 events indexed, `v0.3.0-rc.1`; see [PHASE_3_CLOSURE_REPORT.md](PHASE_3_CLOSURE_REPORT.md) |
 | Phase 4 | Buyer (`ResearchBot`) & Provider (`DataAgent`) Runtime | **Completed (Exit Gate Passed)** | Live 11-tx 1 XLM Testnet settlement, Ed25519 evidence verification, 34 indexed events, `v0.4.0-rc.1`; see [PHASE_4_CLOSURE_REPORT.md](PHASE_4_CLOSURE_REPORT.md) |
 | Phase 5 | `ProofVerifier`, ML-DSA-44 & Groth16 BN254 ZK | **Completed (Exit Gate Passed)** | Live Testnet `ProofVerifier` (`CCPZY...B2VV`), native on-chain Ed25519, ML-DSA-44 (FIPS 204), & Groth16 BN254 pairing check, `v0.5.0-rc.1`; see [PHASE_5_CLOSURE_REPORT.md](PHASE_5_CLOSURE_REPORT.md) |
-| Phase 6 | Agentic Payments (x402, Stellar, MPP) | Planned | Modular payment adapter |
+| Phase 6 | Agentic Payments (x402 V2, Stellar, MPP) | **Completed (Exit Gate Passed)** | Official `@x402/stellar@2.34.0` live 0.5 XLM Testnet settlement (`238d97d6...`, Ledger `6279526`), immutable RPC-verified receipts, HTTP 409 replay protection, honest MPP adapter, `v0.6.0-rc.1`; see [PHASE_6_CLOSURE_REPORT.md](PHASE_6_CLOSURE_REPORT.md) |
 | Phase 7 | `ReputationRegistry` & History | Planned | Authorized settlement recording |
 | Phase 8 | Next.js Dashboard & TypeScript SDK | Planned | Dark-first UI + real indexed metrics |
 | Phase 9 | Independent & Security Verification | Planned | Full end-to-end & adversarial suites |
