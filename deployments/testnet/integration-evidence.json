@@ -1,0 +1,263 @@
+{
+  "protocol": "ORBIT TRUST",
+  "phase": "Phase 2 Live Testnet Verification",
+  "executedAt": "2026-12-16T07:59:30.114Z",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "startLedger": 6276831,
+  "contracts": {
+    "agentRegistry": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+    "policyManager": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+    "trustEscrow": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+    "xlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "participants": {
+    "buyerOwner": "GBNBILMMNTXZNT7O2POX3MKQ3QMDZS3K46CA5DN5Y26PHHFBMCRCBTXK",
+    "providerOwner": "GCSF26HUKYEZQDJIQPLUTONXUOGCU2QXCTD3VBQPQLIPTAJOJDXLUHG3",
+    "arbitrator": "GCVRNCZUROTZPOJELJW4T2TFY3L5C656SEAJLTAI56W47SHINHJ45452"
+  },
+  "summary": {
+    "confirmedTransactions": 23,
+    "expectedRejectionsVerified": 4,
+    "indexedEvents": {
+      "agentRegistry": 6,
+      "policyManager": 4,
+      "trustEscrow": 13
+    }
+  },
+  "transactions": [
+    {
+      "step": "AgentRegistry.register_agent (buyer)",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "method": "register_agent",
+      "txHash": "6cfc09322c584abc445c85b076e8634615038de352b83176907a642361a105c1",
+      "ledger": 6276833,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/6cfc09322c584abc445c85b076e8634615038de352b83176907a642361a105c1"
+    },
+    {
+      "step": "AgentRegistry.update_agent (buyer metadata)",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "method": "update_agent",
+      "txHash": "5405a8659e7f3b927cf1775394ddbbee2fc787e93f9453e86625bfc0338adcb4",
+      "ledger": 6276835,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/5405a8659e7f3b927cf1775394ddbbee2fc787e93f9453e86625bfc0338adcb4"
+    },
+    {
+      "step": "AgentRegistry.rotate_agent_key (buyer)",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "method": "rotate_agent_key",
+      "txHash": "6b6afab27e65e25546d4745e801095d22212369d9ad0fed738df41443f757ec1",
+      "ledger": 6276836,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/6b6afab27e65e25546d4745e801095d22212369d9ad0fed738df41443f757ec1"
+    },
+    {
+      "step": "AgentRegistry.register_agent (disposable for revoke)",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "method": "register_agent",
+      "txHash": "c8b387eeb4922e0b363179c3298aa176137fd584628d6a2af778375ad4110231",
+      "ledger": 6276837,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/c8b387eeb4922e0b363179c3298aa176137fd584628d6a2af778375ad4110231"
+    },
+    {
+      "step": "AgentRegistry.revoke_agent",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "method": "revoke_agent",
+      "txHash": "77b011921a7463602120fc948d895ccc119bc7bac3cd3b5f1834ca046e81d896",
+      "ledger": 6276838,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/77b011921a7463602120fc948d895ccc119bc7bac3cd3b5f1834ca046e81d896"
+    },
+    {
+      "step": "AgentRegistry.register_agent (provider)",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "method": "register_agent",
+      "txHash": "9f1df9aa7a59196d4192b0ad19503fad59211dd72d9a493a8bf58edc8792517e",
+      "ledger": 6276839,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/9f1df9aa7a59196d4192b0ad19503fad59211dd72d9a493a8bf58edc8792517e"
+    },
+    {
+      "step": "PolicyManager.create_policy",
+      "contractId": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "method": "create_policy",
+      "txHash": "eee8ca25f7d3bc13479d9e70f50d3a70cc1f8bde5f982b8c2098a9452f01273e",
+      "ledger": 6276840,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/eee8ca25f7d3bc13479d9e70f50d3a70cc1f8bde5f982b8c2098a9452f01273e"
+    },
+    {
+      "step": "PolicyManager.authorize_spend (reserve 1 XLM)",
+      "contractId": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "method": "authorize_spend",
+      "txHash": "5856f053caf85f7b546912498b681f12c73fde57c20acabbefaf9be5a6e80f48",
+      "ledger": 6276841,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/5856f053caf85f7b546912498b681f12c73fde57c20acabbefaf9be5a6e80f48"
+    },
+    {
+      "step": "PolicyManager.record_spend (commit 1 XLM)",
+      "contractId": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "method": "record_spend",
+      "txHash": "fe9b6132596a12a6a3725f170b90e156db4d7f838f5cb9f82a2d86dcdfc70c20",
+      "ledger": 6276842,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/fe9b6132596a12a6a3725f170b90e156db4d7f838f5cb9f82a2d86dcdfc70c20"
+    },
+    {
+      "step": "PolicyManager.revoke_policy",
+      "contractId": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "method": "revoke_policy",
+      "txHash": "dc37268fc50007f9c5e7d10eb95978729b57130525eba5929902540391224a10",
+      "ledger": 6276843,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/dc37268fc50007f9c5e7d10eb95978729b57130525eba5929902540391224a10"
+    },
+    {
+      "step": "TrustEscrow.create_agreement (happy path, 1 XLM)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "create_agreement",
+      "txHash": "9f4ac948ae419ff081a95e87c45942d0842c57b3dde44ab68aaf5ec7e311c594",
+      "ledger": 6276844,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/9f4ac948ae419ff081a95e87c45942d0842c57b3dde44ab68aaf5ec7e311c594"
+    },
+    {
+      "step": "TrustEscrow.fund_escrow (happy path, 1 XLM)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "fund_escrow",
+      "txHash": "484b156a81895d81cfb1d858f4632c48ab7e729edbd6a772fbb6d551de339ec6",
+      "ledger": 6276845,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/484b156a81895d81cfb1d858f4632c48ab7e729edbd6a772fbb6d551de339ec6"
+    },
+    {
+      "step": "TrustEscrow.start_execution (happy path)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "start_execution",
+      "txHash": "a0c1dbd2ee397ff2974708dd26bfc2e4c38c000a78e392f7b885a17e6fcdaaaa",
+      "ledger": 6276846,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/a0c1dbd2ee397ff2974708dd26bfc2e4c38c000a78e392f7b885a17e6fcdaaaa"
+    },
+    {
+      "step": "TrustEscrow.submit_evidence (happy path)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "submit_evidence",
+      "txHash": "ff023f91712789159e0f859682cebbcc10b4ef571d1d7af7d22b8f830722a78a",
+      "ledger": 6276847,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/ff023f91712789159e0f859682cebbcc10b4ef571d1d7af7d22b8f830722a78a"
+    },
+    {
+      "step": "TrustEscrow.approve_delivery (happy path)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "approve_delivery",
+      "txHash": "bbb82cf8e2b6f207b0ca3826171d703f7d3b98fd960e5b7594728c5bcc024f59",
+      "ledger": 6276848,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/bbb82cf8e2b6f207b0ca3826171d703f7d3b98fd960e5b7594728c5bcc024f59"
+    },
+    {
+      "step": "TrustEscrow.release_payment (happy path, 1 XLM settled)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "release_payment",
+      "txHash": "2b4210e25499545a9741cf891976d77cf5e0aca2ac547e804d38f04f49ae5297",
+      "ledger": 6276849,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/2b4210e25499545a9741cf891976d77cf5e0aca2ac547e804d38f04f49ae5297"
+    },
+    {
+      "step": "TrustEscrow.create_agreement (dispute path, 0.5 XLM)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "create_agreement",
+      "txHash": "d4c8dd84c77bf4a13af57ffd5eb7e904663b95f09eb9ad66fa0d277f21619967",
+      "ledger": 6276850,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/d4c8dd84c77bf4a13af57ffd5eb7e904663b95f09eb9ad66fa0d277f21619967"
+    },
+    {
+      "step": "TrustEscrow.fund_escrow (dispute path, 0.5 XLM)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "fund_escrow",
+      "txHash": "b4261266a1702ab91b773130a7be1ee9e180ef14c601df69e436df284cec63dc",
+      "ledger": 6276851,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/b4261266a1702ab91b773130a7be1ee9e180ef14c601df69e436df284cec63dc"
+    },
+    {
+      "step": "TrustEscrow.raise_dispute",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "raise_dispute",
+      "txHash": "89beda41f69d0f14973e20f0b9e4f59d3521405e6538be2167b0c1e9ddfff7c6",
+      "ledger": 6276852,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/89beda41f69d0f14973e20f0b9e4f59d3521405e6538be2167b0c1e9ddfff7c6"
+    },
+    {
+      "step": "TrustEscrow.resolve_dispute (arbitrator 0.2/0.3 XLM split)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "resolve_dispute",
+      "txHash": "ddfeef27f1f4b9e415de34de73cf81648a398de651e245078df14a2c93f32cd2",
+      "ledger": 6276854,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/ddfeef27f1f4b9e415de34de73cf81648a398de651e245078df14a2c93f32cd2"
+    },
+    {
+      "step": "TrustEscrow.create_agreement (timeout refund path, 0.2 XLM)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "create_agreement",
+      "txHash": "8ad5f07fd633204466d72f6fcf828d04519b8369892a1897908ea6514424ded1",
+      "ledger": 6276856,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/8ad5f07fd633204466d72f6fcf828d04519b8369892a1897908ea6514424ded1"
+    },
+    {
+      "step": "TrustEscrow.fund_escrow (timeout refund path, 0.2 XLM)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "fund_escrow",
+      "txHash": "1a43eb3ef6f5a725389b85f68bc2b84f3cce9784c9ba0b93cde53c8e01bb6c60",
+      "ledger": 6276858,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/1a43eb3ef6f5a725389b85f68bc2b84f3cce9784c9ba0b93cde53c8e01bb6c60"
+    },
+    {
+      "step": "TrustEscrow.request_refund (post-deadline 0.2 XLM refund)",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "method": "request_refund",
+      "txHash": "917892ccd265dd62a1a17a259c8001aa17dede1113eb3e97f7f2acfc1550e37b",
+      "ledger": 6276862,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/917892ccd265dd62a1a17a259c8001aa17dede1113eb3e97f7f2acfc1550e37b"
+    }
+  ],
+  "negativeChecks": [
+    {
+      "step": "AgentRegistry.reactivate_agent (revoked agent rejected)",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Contract simulation failed for reactivate_agent: HostError: Error(Contract, #105)"
+    },
+    {
+      "step": "PolicyManager.authorize_spend (exceeds cumulative quota rejected)",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Contract simulation failed for authorize_spend: HostError: Error(Contract, #212)"
+    },
+    {
+      "step": "PolicyManager.check_policy (revoked policy rejected)",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Simulation failed: HostError: Error(Contract, #205)"
+    },
+    {
+      "step": "TrustEscrow.release_payment (double settlement rejected)",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Contract simulation failed for release_payment: HostError: Error(Contract, #312)"
+    }
+  ]
+}
