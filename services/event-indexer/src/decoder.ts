@@ -30,6 +30,19 @@ export const KNOWN_CONTRACT_EVENTS = new Set([
   'agreement_cancelled',
   'dispute_raised',
   'dispute_resolved',
+  // ProofVerifier
+  'circuit_registered',
+  'circuit_revoked',
+  'proof_verified',
+  // ReputationRegistry
+  'registry_initialized',
+  'registry_configuration_updated',
+  'issuer_authorized',
+  'issuer_suspended',
+  'issuer_revoked',
+  'reputation_record_created',
+  'reputation_record_superseded',
+  'agent_reputation_updated',
 ]);
 
 export interface NormalizedContractEvent {

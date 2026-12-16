@@ -60,7 +60,7 @@ test('live Testnet event backfill, persistence, cursor advancement, and deduplic
     new URL('../../../deployments/testnet/deployment-manifest.json', import.meta.url).pathname
       .replace(/^\/([A-Za-z]:)/, '$1')
   );
-  assert.equal(targets.length, 3);
+  assert.equal(targets.length, 5);
 
   const indexer = new StellarEventIndexer({ databaseUrl: dbUrl, targets });
   try {
