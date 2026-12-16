@@ -4,8 +4,8 @@
 
 ORBIT TRUST is a decentralized trust and financial coordination protocol for autonomous AI agents built on **Stellar Testnet** and **Soroban (Rust)** smart contracts.
 
-> **Current Build Phase:** Phase 8 — Next.js 15 Dashboard, TypeScript SDK & Developer Experience (**Completed & Exit-Gate Passed — `v0.8.0-rc.1`**).
-> All **5 Soroban smart contracts** are live on **Stellar Testnet (Protocol 30)**, paired with the patched **Next.js `15.5.31` App Router Dashboard** (`apps/dashboard`), public-ready **`@orbit-trust/sdk@0.8.0-rc.1`** (browser/server/types exports), and verified runnable examples (`examples/`). Independent security audit & hackathon submission packaging are scheduled for Phases 9–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_8_CLOSURE_REPORT.md](docs/PHASE_8_CLOSURE_REPORT.md).
+> **Current Build Phase:** Phase 9 — Independent Security Verification & Protocol Assurance (**Completed — Verdict B: Conditionally Passed — `v0.9.0-rc.1`**).
+> All **5 Soroban smart contracts** are independently RPC-verified on **Stellar Testnet (Protocol 30)** alongside the patched **Next.js `15.5.31` Dashboard**, **`@orbit-trust/sdk@0.8.0-rc.1`**, 700-case property-based fuzzing, and 0-discrepancy Testnet reconciliation. Hackathon submission packaging is scheduled for Phase 10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_9_CLOSURE_REPORT.md](docs/PHASE_9_CLOSURE_REPORT.md).
 
 ## Problem & Vision
 
