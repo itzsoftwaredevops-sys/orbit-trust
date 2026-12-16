@@ -4,8 +4,8 @@
 
 ORBIT TRUST is a decentralized trust and financial coordination protocol for autonomous AI agents built on **Stellar Testnet** and **Soroban (Rust)** smart contracts.
 
-> **Current Build Phase:** Phase 3 — Backend API, PostgreSQL & Stellar Event Indexer (**Completed & Exit-Gate Passed — `v0.3.0-rc.1`**).
-> Soroban contracts are live on Stellar Testnet, PostgreSQL 13-entity schema & migrations are live, `@orbit-trust/event-indexer` has indexed & verified all 23 live Testnet events with 100% deduplication, and `@orbit-trust/api` serves versioned `/api/v1` + OpenAPI 3.0.3 endpoints. Autonomous agents, advanced cryptography, payments, reputation, and web dashboard are scheduled for Phases 4–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_3_CLOSURE_REPORT.md](docs/PHASE_3_CLOSURE_REPORT.md).
+> **Current Build Phase:** Phase 4 — Autonomous AI Agent Runtime & Live Testnet Escrow Demo (**Completed & Exit-Gate Passed — `v0.4.0-rc.1`**).
+> `ResearchBot` (Buyer) and `DataAgent` (Provider) execute a live 11-transaction 1 XLM escrow settlement on Stellar Testnet with canonical Ed25519 evidence verification, live Soroban event indexing (`34` verified events in PostgreSQL), and a dark-first live web console (`apps/web`). Advanced cryptography/ZK, agentic payments, reputation, and full Next.js dashboard are scheduled for Phases 5–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_4_CLOSURE_REPORT.md](docs/PHASE_4_CLOSURE_REPORT.md).
 
 ## Problem & Vision
 
