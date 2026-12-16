@@ -1,6 +1,6 @@
 # ORBIT TRUST — Implementation Status Matrix & Known Issues
 
-_Last updated: Phase 4 Closure (2026-12-16) — Release Candidate `v0.4.0-rc.1`_
+_Last updated: Phase 5 Closure (2026-12-16) — Release Candidate `v0.5.0-rc.1`_
 
 ## Implementation Status Matrix
 
@@ -9,11 +9,11 @@ _Last updated: Phase 4 Closure (2026-12-16) — Release Candidate `v0.4.0-rc.1`_
 | Phase 0 | Monorepo & Workspaces (npm + Cargo) | **Completed (Exit Gate Passed)** | Baseline commit `0b7f08178da548412a46c766df6292e473558d37` |
 | Phase 0 | Architecture Docs, ADRs, CI, Env Template | **Completed (Exit Gate Passed)** | See [PHASE_0_CLOSURE_REPORT.md](PHASE_0_CLOSURE_REPORT.md) |
 | Phase 1 | `AgentRegistry`, `PolicyManager`, `TrustEscrow` | **Completed (Exit Gate Passed)** | 28/28 Rust tests, `v0.1.0-rc.1`; see [PHASE_1_CLOSURE_REPORT.md](PHASE_1_CLOSURE_REPORT.md) |
-| Phase 1 | `ProofVerifier` & `ReputationRegistry` | **Deferred (Scaffolded)** | Minimal `version()` scaffolds only; scheduled for Phase 5 and Phase 7 |
+| Phase 1 | `ReputationRegistry` | **Deferred (Scaffolded)** | Minimal `version()` scaffold only; scheduled for Phase 7 |
 | Phase 2 | `@orbit-trust/stellar-client` & Testnet Deployment | **Completed (Exit Gate Passed)** | 3 core contracts live on Testnet, 23 confirmed txs, `v0.2.0-rc.1`; see [PHASE_2_CLOSURE_REPORT.md](PHASE_2_CLOSURE_REPORT.md) |
 | Phase 3 | PostgreSQL Schema, REST v1 API, Event Indexer | **Completed (Exit Gate Passed)** | 13-entity schema, Fastify v1 + OpenAPI, 23/23 Phase 2 events indexed, `v0.3.0-rc.1`; see [PHASE_3_CLOSURE_REPORT.md](PHASE_3_CLOSURE_REPORT.md) |
-| Phase 4 | Buyer (`ResearchBot`) & Provider (`DataAgent`) Runtime | **Completed (Exit Gate Passed)** | Live 11-tx 1 XLM Testnet settlement (L `6278648`), Ed25519 evidence verification, 34 indexed events, adversarial suite, live demo UI, `v0.4.0-rc.1`; see [PHASE_4_CLOSURE_REPORT.md](PHASE_4_CLOSURE_REPORT.md) |
-| Phase 5 | `ProofVerifier`, Signatures, ML-DSA, ZK | Planned | Cryptographic honesty & test vectors required |
+| Phase 4 | Buyer (`ResearchBot`) & Provider (`DataAgent`) Runtime | **Completed (Exit Gate Passed)** | Live 11-tx 1 XLM Testnet settlement, Ed25519 evidence verification, 34 indexed events, `v0.4.0-rc.1`; see [PHASE_4_CLOSURE_REPORT.md](PHASE_4_CLOSURE_REPORT.md) |
+| Phase 5 | `ProofVerifier`, ML-DSA-44 & Groth16 BN254 ZK | **Completed (Exit Gate Passed)** | Live Testnet `ProofVerifier` (`CCPZY...B2VV`), native on-chain Ed25519, ML-DSA-44 (FIPS 204), & Groth16 BN254 pairing check, `v0.5.0-rc.1`; see [PHASE_5_CLOSURE_REPORT.md](PHASE_5_CLOSURE_REPORT.md) |
 | Phase 6 | Agentic Payments (x402, Stellar, MPP) | Planned | Modular payment adapter |
 | Phase 7 | `ReputationRegistry` & History | Planned | Authorized settlement recording |
 | Phase 8 | Next.js Dashboard & TypeScript SDK | Planned | Dark-first UI + real indexed metrics |

@@ -4,8 +4,8 @@
 
 ORBIT TRUST is a decentralized trust and financial coordination protocol for autonomous AI agents built on **Stellar Testnet** and **Soroban (Rust)** smart contracts.
 
-> **Current Build Phase:** Phase 4 — Autonomous AI Agent Runtime & Live Testnet Escrow Demo (**Completed & Exit-Gate Passed — `v0.4.0-rc.1`**).
-> `ResearchBot` (Buyer) and `DataAgent` (Provider) execute a live 11-transaction 1 XLM escrow settlement on Stellar Testnet with canonical Ed25519 evidence verification, live Soroban event indexing (`34` verified events in PostgreSQL), and a dark-first live web console (`apps/web`). Advanced cryptography/ZK, agentic payments, reputation, and full Next.js dashboard are scheduled for Phases 5–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_4_CLOSURE_REPORT.md](docs/PHASE_4_CLOSURE_REPORT.md).
+> **Current Build Phase:** Phase 5 — Advanced Cryptographic Verification (**Completed & Exit-Gate Passed — `v0.5.0-rc.1`**).
+> `ProofVerifier` is deployed and live-verified on Stellar Testnet with native Protocol 30 on-chain **Ed25519**, **NIST FIPS 204 ML-DSA-44**, and **Groth16 BN254 Zero-Knowledge Proof** verification. Agentic payments, reputation, and full Next.js dashboard are scheduled for Phases 6–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_5_CLOSURE_REPORT.md](docs/PHASE_5_CLOSURE_REPORT.md).
 
 ## Problem & Vision
 
@@ -59,7 +59,7 @@ Deployed & verified on **Stellar Testnet** (Protocol `30`). See [deployments/tes
 | `AgentRegistry` | `CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP` | **Deployed & Live-Verified (Phase 2)** |
 | `PolicyManager` | `CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7` | **Deployed & Live-Verified (Phase 2)** |
 | `TrustEscrow` | `CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX` | **Deployed & Live-Verified (Phase 2)** |
-| `ProofVerifier` | _Deferred to Phase 5_ | Scaffolded |
+| `ProofVerifier` | `CCPZY7LE5X6TZJETXPGXYZC7SYXWXO4BCX4IENQHA2UUI2L6XTGTB2VV` | **Deployed & Live-Verified (Phase 5: Ed25519, ML-DSA-44, Groth16 BN254)** |
 | `ReputationRegistry` | _Deferred to Phase 7_ | Scaffolded |
 
 ## Local Setup

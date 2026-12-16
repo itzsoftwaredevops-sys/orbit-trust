@@ -54,3 +54,9 @@
 - **Status:** Accepted
 - **Decision:** Use `pg` + `drizzle-orm` with explicit checksum-verified SQL migrations (`infrastructure/database/migrations/0001_initial_schema.sql` + `.down.sql`), Fastify 5 + Zod + OpenAPI 3.0.3, and native `scrypt` password hashing. Omit Redis in Phase 3 since PostgreSQL cleanly handles sessions, idempotency keys, and indexer cursors. Locally validate against native PostgreSQL 19 (`.local-pgdata` on port `5433`) while maintaining `docker-compose.yml` (`postgres:16-alpine`) for Docker hosts.
 - **Rationale:** Minimizes disk footprint and native binary friction while ensuring 100% SQL auditability and reproducible migrations.
+
+## ADR-009: Native On-Chain Ed25519, ML-DSA-44 & Groth16 BN254 via Protocol 30 Host Functions
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Decision:** Implement `ProofVerifier` using Stellar Protocol 30's native `env.crypto().ed25519_verify`, `env.crypto().ml_dsa_44_verify` (NIST FIPS 204), and `env.crypto().bn254().{g1_msm, g1_add, pairing_check}` for Groth16 BN254 spending-limit proofs (`SpendingLimitCircuit`), keeping off-chain prover dependencies strictly in `[dev-dependencies]` so `proof_verifier.wasm` stays compact (`13,685 bytes`).
+- **Rationale:** Achieves genuine on-chain cryptographic verification without trusted off-chain attestation intermediaries while maintaining honest disclosure of Groth16's trusted-setup model and Ed25519 account boundaries.
