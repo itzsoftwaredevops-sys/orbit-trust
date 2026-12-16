@@ -1,0 +1,65 @@
+{
+  "protocol": "ORBIT TRUST",
+  "phase": "Phase 5 — ProofVerifier Live Testnet Verification",
+  "executedAt": "2026-12-16T11:18:48.559Z",
+  "network": "testnet",
+  "contractId": "CCPZY7LE5X6TZJETXPGXYZC7SYXWXO4BCX4IENQHA2UUI2L6XTGTB2VV",
+  "wasmSha256": "abd1345688a1cf2181aa4465e36229006753e2b58592c1302ec87934083a3a22",
+  "circuitIdHex": "81f26f2605fec029d108cd1e34542a827599d65943b7755e81ba8fc9f1cfadc6",
+  "onChainVerifications": {
+    "deploy": {
+      "txHash": "78e89cf694b918ffa61ec7e9ec6e8bb96ff57bf1cb77d834d3ec5febf9c9e4ab",
+      "ledger": 6279245
+    },
+    "initialize": {
+      "txHash": "a71122827ba9edd14ec0a60d67ff7de81e44df5f21601c7396f330a1a92111ab",
+      "ledger": 6279248,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/a71122827ba9edd14ec0a60d67ff7de81e44df5f21601c7396f330a1a92111ab"
+    },
+    "ed25519": {
+      "proofId": "9de2729721795f2eeb40009fbe9a0ad9867e4898c05032a868f76e5c78634fdc",
+      "txHash": "0052f51c50872ba9084225675c2e8000577b5aa33e299e3b3410ca68f4fd6a6e",
+      "ledger": 6279249,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0052f51c50872ba9084225675c2e8000577b5aa33e299e3b3410ca68f4fd6a6e"
+    },
+    "mlDsa44": {
+      "proofId": "6c2b128c35c97e3b790b7ef552b28a0ce692d2fe7c6c300eb15d59e66d70eb40",
+      "txHash": "48698a7e4be402be85ab2230b945297d7d7716ca05abc6aebfd1526890b394f0",
+      "ledger": 6279251,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/48698a7e4be402be85ab2230b945297d7d7716ca05abc6aebfd1526890b394f0"
+    },
+    "registerCircuit": {
+      "circuitIdHex": "81f26f2605fec029d108cd1e34542a827599d65943b7755e81ba8fc9f1cfadc6",
+      "txHash": "e359800b095f2a4fdb3f0c10ceb448b2e45ef276ea42fda6d33352ad51098017",
+      "ledger": 6279252,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/e359800b095f2a4fdb3f0c10ceb448b2e45ef276ea42fda6d33352ad51098017"
+    },
+    "groth16Bn254": {
+      "proofId": "7e8c65e10bae069dfd4dd72636fb05792c9b26c5697a06ab947c3d249d5c054b",
+      "txHash": "b806e16a99ca3e7cffa8b7563e2948ab0de05ca84e6e72e7417078a8ae5811ba",
+      "ledger": 6279253,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/b806e16a99ca3e7cffa8b7563e2948ab0de05ca84e6e72e7417078a8ae5811ba"
+    }
+  },
+  "onChainVerificationCount": 3,
+  "negativeChecks": [
+    {
+      "scenario": "ProofVerifier.verify_groth16_bn254 (tampered public input)",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Simulation failed: HostError: Error(Contract, #411)"
+    },
+    {
+      "scenario": "ProofVerifier.verify_groth16_bn254 (duplicate proof_id replay)",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Simulation failed: HostError: Error(Contract, #403)"
+    },
+    {
+      "scenario": "ProofVerifier.verify_ml_dsa_44 (tampered signature byte)",
+      "rejectedAsExpected": true,
+      "errorCode": "SIMULATION_FAILED",
+      "message": "Simulation failed: HostError: Error(Crypto, InvalidInput)"
+    }
+  ]
+}

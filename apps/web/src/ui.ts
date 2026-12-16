@@ -44,7 +44,7 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
   <main>
     <section class="grid-4">
       <div class="card"><div class="label">Network Protocol</div><div class="metric" id="m-protocol">—</div><div class="mono" id="m-ledger">Latest ledger: —</div></div>
-      <div class="card"><div class="label">Deployed Contracts</div><div class="metric">3 Live</div><div class="mono">AgentRegistry · PolicyManager · TrustEscrow</div></div>
+      <div class="card"><div class="label">Deployed Contracts</div><div class="metric">4 Live</div><div class="mono">AgentRegistry · PolicyManager · TrustEscrow · ProofVerifier</div></div>
       <div class="card"><div class="label">Indexed Testnet Events</div><div class="metric" id="m-events">—</div><div class="mono">Verified via Soroban RPC</div></div>
       <div class="card"><div class="label">Autonomous Settlement</div><div class="metric" id="m-settlement">—</div><div class="mono" id="m-settlement-ledger">ResearchBot ↔ DataAgent</div></div>
     </section>
@@ -61,6 +61,11 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
     </section>
 
     <section class="card">
+      <h2>Advanced Cryptography — On-Chain ProofVerifier (Ed25519 · ML-DSA-44 · Groth16 BN254)</h2>
+      <div id="crypto-box" class="mono">Loading live ProofVerifier Testnet verification records...</div>
+    </section>
+
+    <section class="card">
       <h2>Agreement & Escrow Lifecycle — Live Stellar Testnet Transactions</h2>
       <table>
         <thead><tr><th>Stage</th><th>Step</th><th>Actor</th><th>Layer</th><th>Status</th><th>Ledger</th><th>Stellar Expert</th></tr></thead>
@@ -72,11 +77,20 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
     const API = "${safeApiUrl}";
     async function load() {
       try {
-        const [net, idx, demo] = await Promise.all([
+        const [net, idx, demo, pv] = await Promise.all([
           fetch(API + '/network').then(r => r.json()),
           fetch(API + '/indexer/status').then(r => r.json()),
-          fetch(API + '/agent-runtime/demo-evidence').then(r => r.json())
+          fetch(API + '/agent-runtime/demo-evidence').then(r => r.json()),
+          fetch(API + '/crypto/proof-verifier/evidence').then(r => r.json())
         ]);
+        if (pv.ok && pv.available && pv.data) {
+          const p = pv.data;
+          document.getElementById('crypto-box').innerHTML =
+            'Contract: <span class="tag tag-violet">' + p.contractId + '</span> (WASM SHA-256: ' + p.wasmSha256.slice(0,16) + '...)<br/><br/>' +
+            '• <strong>Ed25519 (On-Chain):</strong> <a target="_blank" rel="noopener" href="' + p.onChainVerifications.ed25519.explorerUrl + '">' + p.onChainVerifications.ed25519.txHash.slice(0,16) + '...</a> (Ledger ' + p.onChainVerifications.ed25519.ledger + ')<br/>' +
+            '• <strong>ML-DSA-44 NIST FIPS 204 (On-Chain):</strong> <a target="_blank" rel="noopener" href="' + p.onChainVerifications.mlDsa44.explorerUrl + '">' + p.onChainVerifications.mlDsa44.txHash.slice(0,16) + '...</a> (Ledger ' + p.onChainVerifications.mlDsa44.ledger + ')<br/>' +
+            '• <strong>Groth16 BN254 Spending-Limit ZK (On-Chain Pairing Check):</strong> <a target="_blank" rel="noopener" href="' + p.onChainVerifications.groth16Bn254.explorerUrl + '">' + p.onChainVerifications.groth16Bn254.txHash.slice(0,16) + '...</a> (Ledger ' + p.onChainVerifications.groth16Bn254.ledger + ')';
+        }
         if (net.ok) {
           document.getElementById('net-badge').textContent = 'Stellar Testnet · Protocol ' + net.data.protocolVersion;
           document.getElementById('m-protocol').textContent = 'P' + net.data.protocolVersion;
