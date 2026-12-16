@@ -44,7 +44,7 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
   <main>
     <section class="grid-4">
       <div class="card"><div class="label">Network Protocol</div><div class="metric" id="m-protocol">—</div><div class="mono" id="m-ledger">Latest ledger: —</div></div>
-      <div class="card"><div class="label">Deployed Contracts</div><div class="metric">4 Live</div><div class="mono">AgentRegistry · PolicyManager · TrustEscrow · ProofVerifier</div></div>
+      <div class="card"><div class="label">Deployed Contracts</div><div class="metric">5 Live</div><div class="mono">AgentRegistry · PolicyManager · TrustEscrow · ProofVerifier · ReputationRegistry</div></div>
       <div class="card"><div class="label">Indexed Testnet Events</div><div class="metric" id="m-events">—</div><div class="mono">Verified via Soroban RPC</div></div>
       <div class="card"><div class="label">Autonomous Settlement</div><div class="metric" id="m-settlement">—</div><div class="mono" id="m-settlement-ledger">ResearchBot ↔ DataAgent</div></div>
     </section>
@@ -77,6 +77,11 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
     </section>
 
     <section class="card">
+      <h2>Reputation & Verifiable Agent History — ReputationRegistry (reputation-score-v1)</h2>
+      <div id="reputation-box" class="mono">Loading live Testnet ReputationRegistry records...</div>
+    </section>
+
+    <section class="card">
       <h2>Agreement & Escrow Lifecycle — Live Stellar Testnet Transactions</h2>
       <table>
         <thead><tr><th>Stage</th><th>Step</th><th>Actor</th><th>Layer</th><th>Status</th><th>Ledger</th><th>Stellar Expert</th></tr></thead>
@@ -88,14 +93,27 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
     const API = "${safeApiUrl}";
     async function load() {
       try {
-        const [net, idx, demo, pv, payDemo, mppCap] = await Promise.all([
+        const [net, idx, demo, pv, payDemo, mppCap, repDemo] = await Promise.all([
           fetch(API + '/network').then(r => r.json()),
           fetch(API + '/indexer/status').then(r => r.json()),
           fetch(API + '/agent-runtime/demo-evidence').then(r => r.json()),
           fetch(API + '/crypto/proof-verifier/evidence').then(r => r.json()),
           fetch(API + '/payments/demo-evidence').then(r => r.json()),
-          fetch(API + '/mpp/capabilities').then(r => r.json())
+          fetch(API + '/mpp/capabilities').then(r => r.json()),
+          fetch(API + '/reputation/demo-evidence').then(r => r.json())
         ]);
+        if (repDemo.ok && repDemo.available && repDemo.data) {
+          const r = repDemo.data;
+          const s = r.verifiedOnChainSummary;
+          document.getElementById('reputation-box').innerHTML =
+            'Contract: <span class="tag tag-green">' + r.contractId + '</span> (WASM SHA-256: ' + r.wasmSha256.slice(0,16) + '...)<br/><br/>' +
+            '• <strong>DataAgent Verified On-Chain Summary:</strong> ' + s.total_records + ' records (' + s.completions + ' completion, ' + s.settlements + ' x402 settlement, ' + s.resolved_for_provider + ' dispute resolved for provider) · ' + (Number(s.total_settled_amount)/1e7) + ' XLM verified volume<br/>' +
+            '• <strong>Escrow Completion Tx:</strong> <a target="_blank" rel="noopener" href="' + r.transactions.recordCompletion.explorerUrl + '">' + r.transactions.recordCompletion.txHash.slice(0,16) + '...</a> (Ledger ' + r.transactions.recordCompletion.ledger + ')<br/>' +
+            '• <strong>x402 Settlement Tx:</strong> <a target="_blank" rel="noopener" href="' + r.transactions.recordPaymentSettlement.explorerUrl + '">' + r.transactions.recordPaymentSettlement.txHash.slice(0,16) + '...</a> (Ledger ' + r.transactions.recordPaymentSettlement.ledger + ')<br/>' +
+            '• <strong>On-Chain Security Rejections:</strong> Unauthorized issuer & duplicate source rejected (' + r.negativeOnChainTests.length + '/2 verified)';
+        } else {
+          document.getElementById('reputation-box').textContent = 'No Phase 7 ReputationRegistry Testnet evidence recorded yet.';
+        }
         if (payDemo.ok && payDemo.available && payDemo.data) {
           const x = payDemo.data;
           document.getElementById('x402-box').innerHTML =

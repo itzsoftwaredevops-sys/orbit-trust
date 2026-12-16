@@ -21,6 +21,11 @@ import {
   encodeBase64Json,
   issueAndPersistVerifiedReceipt,
 } from '@orbit-trust/payment-gateway';
+import {
+  REPUTATION_SCORE_VERSION,
+  computeReputationScore,
+  type ReputationRecordInput,
+} from '@orbit-trust/shared';
 import { OrbitStellarClient } from '@orbit-trust/stellar-client';
 import { loadApiConfig, type ApiConfig } from './config.js';
 import {
@@ -92,9 +97,9 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
       openapi: '3.0.3',
       info: {
         title: 'ORBIT TRUST REST API',
-        version: '0.6.0-rc.1',
+        version: '0.7.0-rc.1',
         description:
-          'Versioned REST API for ORBIT TRUST autonomous AI agent identity, spending policies, conditional escrow, cryptographic verification, Stellar Testnet event indexing, and x402 V2 agentic payments.',
+          'Versioned REST API for ORBIT TRUST autonomous AI agent identity, spending policies, conditional escrow, cryptographic verification, Stellar Testnet event indexing, x402 V2 agentic payments, and verifiable agent reputation.',
       },
       components: {
         securitySchemes: {
@@ -906,9 +911,7 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     data: {
       network: config.stellarNetwork,
       contracts: config.contracts,
-      deferred: {
-        reputationRegistry: 'Phase 7',
-      },
+      deferred: {},
     },
   }));
 
@@ -1410,6 +1413,275 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     const candidates = [
       resolve(process.cwd(), 'deployments/testnet/phase6-payment-evidence.json'),
       resolve(process.cwd(), '../../deployments/testnet/phase6-payment-evidence.json'),
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) {
+        return { ok: true, available: true, data: JSON.parse(readFileSync(p, 'utf8')) };
+      }
+    }
+    return { ok: true, available: false, data: null };
+  });
+
+  // ===========================================================================
+  // PHASE 7: REPUTATION REGISTRY, VERIFIABLE AGENT HISTORY & TRUST SCORING
+  // ===========================================================================
+  async function loadAgentReputationInputs(agentIdHex: string): Promise<ReputationRecordInput[]> {
+    const rows = (
+      await pool.query<{
+        record_id_hex: string;
+        agent_id_hex: string;
+        counterparty_id_hex: string | null;
+        source_type: ReputationRecordInput['sourceType'];
+        source_id_hex: string;
+        outcome: ReputationRecordInput['outcome'];
+        evidence_hash_hex: string;
+        amount_stroops: string;
+        issuer_address: string;
+        ledger_sequence: string;
+        verification_status: ReputationRecordInput['verificationStatus'];
+        superseded_by_record_id: string | null;
+      }>(
+        `SELECT record_id_hex, agent_id_hex, counterparty_id_hex, source_type, source_id_hex,
+                outcome, evidence_hash_hex, amount_stroops, issuer_address, ledger_sequence,
+                verification_status, superseded_by_record_id
+         FROM reputation_records
+         WHERE agent_id_hex = $1
+         ORDER BY ledger_sequence DESC`,
+        [agentIdHex.toLowerCase()]
+      )
+    ).rows;
+    return rows.map((r) => ({
+      recordIdHex: r.record_id_hex,
+      agentIdHex: r.agent_id_hex,
+      counterpartyIdHex: r.counterparty_id_hex,
+      sourceType: r.source_type,
+      sourceIdHex: r.source_id_hex,
+      outcome: r.outcome,
+      evidenceHashHex: r.evidence_hash_hex,
+      amountStroops: BigInt(r.amount_stroops),
+      issuerAddress: r.issuer_address,
+      ledgerSequence: Number(r.ledger_sequence),
+      verificationStatus: r.verification_status,
+      supersededByRecordId: r.superseded_by_record_id,
+    }));
+  }
+
+  app.get('/api/v1/reputation/score-methodology', async () => ({
+    ok: true,
+    data: {
+      scoreVersion: REPUTATION_SCORE_VERSION,
+      authoritativeLayer: 'Stellar Testnet ReputationRegistry Soroban Contract',
+      scoringLayer: 'Off-chain deterministic calculation (basis points 0..=10000)',
+      weights: {
+        completionReliability: 30,
+        settlementReliability: 25,
+        evidenceIntegrity: 20,
+        disputeResolution: 15,
+        counterpartyDiversity: 10,
+      },
+      confidenceTiers: {
+        INSUFFICIENT_HISTORY: '0 verified records (0% confidence weight)',
+        LOW_CONFIDENCE: '1-2 verified records (35% weight -> max 67.5% dampened composite)',
+        MODERATE_CONFIDENCE: '3-9 verified records (70% weight -> max 85.0% dampened composite)',
+        HIGH_CONFIDENCE: '>=10 verified records and >=3 unique counterparties (100% weight)',
+      },
+      antiSybilRules: [
+        'Excludes unconfirmed, superseded, duplicate-source, and self-rated records',
+        'Flags >=80% single-counterparty concentration when records >= 4',
+        'Flags repeated micro-value settlements (<0.01 XLM average) when economic records >= 5',
+        'Flags circular/reciprocal counterparty loops (>=3 reciprocal edges)',
+        'Never auto-assigns VERIFIED_VIOLATION without authorized evidence-backed review',
+      ],
+      disclaimer:
+        'Reputation scores are versioned off-chain metrics derived from verifiable on-chain records and are not an objective guarantee of future agent behavior.',
+    },
+  }));
+
+  app.get('/api/v1/reputation/health', async () => {
+    const [recCount, issuerCount] = await Promise.all([
+      pool.query<{ count: string }>('SELECT COUNT(*)::text AS count FROM reputation_records'),
+      pool.query<{ count: string }>('SELECT COUNT(*)::text AS count FROM reputation_issuers'),
+    ]);
+    return {
+      ok: true,
+      data: {
+        network: config.stellarNetwork,
+        contractId: config.contracts.reputationRegistry,
+        scoreVersion: REPUTATION_SCORE_VERSION,
+        indexedRecords: Number(recCount.rows[0]?.count ?? 0),
+        indexedIssuers: Number(issuerCount.rows[0]?.count ?? 0),
+      },
+    };
+  });
+
+  app.get('/api/v1/reputation/issuers', async () => {
+    const rows = (await pool.query('SELECT * FROM reputation_issuers ORDER BY created_at DESC')).rows;
+    return { ok: true, data: rows };
+  });
+
+  app.get('/api/v1/reputation/agents/:agentId', async (request) => {
+    const { agentId } = z.object({ agentId: Hex64 }).parse(request.params);
+    const records = await loadAgentReputationInputs(agentId);
+    const score = computeReputationScore(agentId, records);
+    return {
+      ok: true,
+      data: {
+        agentIdHex: agentId.toLowerCase(),
+        contractId: config.contracts.reputationRegistry,
+        score,
+      },
+    };
+  });
+
+  app.get('/api/v1/reputation/agents/:agentId/score', async (request) => {
+    const { agentId } = z.object({ agentId: Hex64 }).parse(request.params);
+    const records = await loadAgentReputationInputs(agentId);
+    return { ok: true, data: computeReputationScore(agentId, records) };
+  });
+
+  app.get('/api/v1/reputation/agents/:agentId/records', async (request) => {
+    const { agentId } = z.object({ agentId: Hex64 }).parse(request.params);
+    const query = PaginationSchema.parse(request.query);
+    const rows = (
+      await pool.query(
+        `SELECT * FROM reputation_records WHERE agent_id_hex = $1
+         ORDER BY ledger_sequence DESC LIMIT $2 OFFSET $3`,
+        [agentId.toLowerCase(), query.limit, query.offset]
+      )
+    ).rows;
+    return { ok: true, data: rows, pagination: { limit: query.limit, offset: query.offset } };
+  });
+
+  app.get('/api/v1/reputation/agents/:agentId/history', async (request) => {
+    const { agentId } = z.object({ agentId: Hex64 }).parse(request.params);
+    const query = PaginationSchema.parse(request.query);
+    const repRecords = (
+      await pool.query(
+        `SELECT record_id_hex, source_type, outcome, amount_stroops, evidence_hash_hex, tx_hash, ledger_sequence, created_at
+         FROM reputation_records WHERE agent_id_hex = $1
+         ORDER BY ledger_sequence DESC LIMIT $2 OFFSET $3`,
+        [agentId.toLowerCase(), query.limit, query.offset]
+      )
+    ).rows;
+    const contractEvents = (
+      await pool.query(
+        `SELECT id, contract_name, event_type, tx_hash, ledger_sequence, indexed_at
+         FROM contract_events WHERE contract_id = $1
+         ORDER BY ledger_sequence DESC LIMIT $2`,
+        [config.contracts.reputationRegistry, query.limit]
+      )
+    ).rows;
+    return {
+      ok: true,
+      data: {
+        agentIdHex: agentId.toLowerCase(),
+        reputationRecords: repRecords,
+        contractEvents,
+      },
+    };
+  });
+
+  app.get('/api/v1/reputation/records/:recordId', async (request, reply) => {
+    const { recordId } = z.object({ recordId: Hex64 }).parse(request.params);
+    const res = await pool.query('SELECT * FROM reputation_records WHERE record_id_hex = $1 LIMIT 1', [
+      recordId.toLowerCase(),
+    ]);
+    if (res.rows.length === 0) {
+      return reply.status(404).send({ ok: false, error: { code: 'NOT_FOUND', message: 'Reputation record not found' } });
+    }
+    return { ok: true, data: res.rows[0] };
+  });
+
+  app.get('/api/v1/reputation/records/:recordId/verify', async (request, reply) => {
+    const { recordId } = z.object({ recordId: Hex64 }).parse(request.params);
+    const res = await pool.query<{ tx_hash: string; ledger_sequence: string; agent_id_hex: string }>(
+      'SELECT tx_hash, ledger_sequence, agent_id_hex FROM reputation_records WHERE record_id_hex = $1 LIMIT 1',
+      [recordId.toLowerCase()]
+    );
+    if (res.rows.length === 0) {
+      return reply.status(404).send({ ok: false, error: { code: 'NOT_FOUND', message: 'Reputation record not found' } });
+    }
+    const rpcVerified = await stellar.verifyTransaction(res.rows[0].tx_hash);
+    return {
+      ok: true,
+      data: {
+        recordIdHex: recordId.toLowerCase(),
+        agentIdHex: res.rows[0].agent_id_hex,
+        txHash: res.rows[0].tx_hash,
+        rpcStatus: rpcVerified.status,
+        ledger: rpcVerified.ledger,
+        explorerUrl: rpcVerified.explorerUrl,
+        verifiedOnChain: rpcVerified.status === 'SUCCESS',
+      },
+    };
+  });
+
+  app.get('/api/v1/reputation/leaderboard', async (request) => {
+    const query = PaginationSchema.extend({
+      minRecords: z.coerce.number().int().min(1).max(100).default(1),
+    }).parse(request.query);
+    const agentRows = (
+      await pool.query<{ agent_id_hex: string }>(
+        `SELECT DISTINCT agent_id_hex FROM reputation_records WHERE verification_status = 'CONFIRMED'`
+      )
+    ).rows;
+    const scored = [];
+    for (const row of agentRows) {
+      const inputs = await loadAgentReputationInputs(row.agent_id_hex);
+      const score = computeReputationScore(row.agent_id_hex, inputs);
+      if (score.verifiedRecordCount >= query.minRecords) {
+        scored.push(score);
+      }
+    }
+    scored.sort((a, b) => b.compositeScoreBps - a.compositeScoreBps || b.verifiedRecordCount - a.verifiedRecordCount);
+    return {
+      ok: true,
+      scoreVersion: REPUTATION_SCORE_VERSION,
+      minRecordsFilter: query.minRecords,
+      data: scored.slice(query.offset, query.offset + query.limit),
+    };
+  });
+
+  app.get('/api/v1/reputation/analytics', async () => {
+    const [totals, flags] = await Promise.all([
+      pool.query<{
+        total_records: string;
+        unique_agents: string;
+        completions: string;
+        settlements: string;
+        disputes: string;
+      }>(
+        `SELECT
+           COUNT(*)::text AS total_records,
+           COUNT(DISTINCT agent_id_hex)::text AS unique_agents,
+           COUNT(*) FILTER (WHERE outcome = 'COMPLETED')::text AS completions,
+           COUNT(*) FILTER (WHERE outcome = 'SETTLED')::text AS settlements,
+           COUNT(*) FILTER (WHERE source_type = 'DISPUTE_RESOLUTION')::text AS disputes
+         FROM reputation_records WHERE verification_status = 'CONFIRMED'`
+      ),
+      pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM reputation_flags WHERE classification IN ('SUSPICIOUS_PATTERN','UNDER_REVIEW')`
+      ),
+    ]);
+    return {
+      ok: true,
+      data: {
+        contractId: config.contracts.reputationRegistry,
+        scoreVersion: REPUTATION_SCORE_VERSION,
+        totalVerifiedRecords: Number(totals.rows[0]?.total_records ?? 0),
+        agentsWithVerifiedReputation: Number(totals.rows[0]?.unique_agents ?? 0),
+        totalCompletions: Number(totals.rows[0]?.completions ?? 0),
+        totalSettlements: Number(totals.rows[0]?.settlements ?? 0),
+        totalDisputeRecords: Number(totals.rows[0]?.disputes ?? 0),
+        suspiciousPatternsUnderReview: Number(flags.rows[0]?.count ?? 0),
+      },
+    };
+  });
+
+  app.get('/api/v1/reputation/demo-evidence', async () => {
+    const candidates = [
+      resolve(process.cwd(), 'deployments/testnet/phase7-reputation-evidence.json'),
+      resolve(process.cwd(), '../../deployments/testnet/phase7-reputation-evidence.json'),
     ];
     for (const p of candidates) {
       if (existsSync(p)) {
