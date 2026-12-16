@@ -32,7 +32,11 @@ export async function issueAndPersistVerifiedReceipt(params: {
   requirements: unknown;
   settlementResponse: unknown;
 }): Promise<VerifiablePaymentReceipt> {
-  const verified = await params.stellarClient.verifyTransaction(params.transactionHash);
+  let verified = await params.stellarClient.verifyTransaction(params.transactionHash);
+  for (let attempt = 0; attempt < 8 && verified.status === 'NOT_FOUND'; attempt++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    verified = await params.stellarClient.verifyTransaction(params.transactionHash);
+  }
   if (verified.status !== 'SUCCESS' || !verified.ledger) {
     throw new Error(
       `Cannot issue receipt: transaction ${params.transactionHash} status is ${verified.status}`

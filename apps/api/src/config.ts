@@ -16,12 +16,32 @@ const EnvSchema = z.object({
   STELLAR_NETWORK: z.literal('testnet').default('testnet'),
   STELLAR_NETWORK_PASSPHRASE: z.string().default('Test SDF Network ; September 2015'),
   STELLAR_RPC_URL: z.string().url().default('https://soroban-testnet.stellar.org'),
+  X402_FACILITATOR_SECRET_KEY: z.string().optional(),
+  X402_PAY_TO_PUBLIC_KEY: z
+    .string()
+    .default('GCSF26HUKYEZQDJIQPLUTONXUOGCU2QXCTD3VBQPQLIPTAJOJDXLUHG3'),
+  X402_PAYMENT_ASSET_CONTRACT_ID: z
+    .string()
+    .default('CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC'),
+  X402_PAYMENT_ASSET_SYMBOL: z.string().default('XLM'),
+  X402_PAYMENT_AMOUNT_ATOMIC: z.string().regex(/^[1-9][0-9]*$/).default('5000000'),
+  X402_MAX_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(600).default(120),
 });
 
 export interface ApiContractsConfig {
   agentRegistry: string;
   policyManager: string;
   trustEscrow: string;
+  proofVerifier: string;
+}
+
+export interface ApiPaymentConfig {
+  facilitatorSecretKey?: string;
+  payToPublicKey: string;
+  paymentAssetContractId: string;
+  paymentAssetSymbol: string;
+  paymentAmountAtomic: string;
+  maxTimeoutSeconds: number;
 }
 
 export interface ApiConfig {
@@ -35,6 +55,7 @@ export interface ApiConfig {
   stellarNetworkPassphrase: string;
   stellarRpcUrl: string;
   contracts: ApiContractsConfig;
+  payment: ApiPaymentConfig;
 }
 
 function loadManifestContracts(): ApiContractsConfig {
@@ -49,12 +70,16 @@ function loadManifestContracts(): ApiContractsConfig {
           agentRegistry: { contractId: string };
           policyManager: { contractId: string };
           trustEscrow: { contractId: string };
+          proofVerifier?: { contractId: string };
         };
       };
       return {
         agentRegistry: m.contracts.agentRegistry.contractId,
         policyManager: m.contracts.policyManager.contractId,
         trustEscrow: m.contracts.trustEscrow.contractId,
+        proofVerifier:
+          m.contracts.proofVerifier?.contractId ??
+          'CCPZY7LE5X6TZJETXPGXYZC7SYXWXO4BCX4IENQHA2UUI2L6XTGTB2VV',
       };
     }
   }
@@ -62,6 +87,9 @@ function loadManifestContracts(): ApiContractsConfig {
     agentRegistry: process.env.AGENT_REGISTRY_CONTRACT_ID ?? '',
     policyManager: process.env.POLICY_MANAGER_CONTRACT_ID ?? '',
     trustEscrow: process.env.TRUST_ESCROW_CONTRACT_ID ?? '',
+    proofVerifier:
+      process.env.PROOF_VERIFIER_CONTRACT_ID ??
+      'CCPZY7LE5X6TZJETXPGXYZC7SYXWXO4BCX4IENQHA2UUI2L6XTGTB2VV',
   };
 }
 
@@ -88,6 +116,15 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
       agentRegistry: env.AGENT_REGISTRY_CONTRACT_ID || manifestContracts.agentRegistry,
       policyManager: env.POLICY_MANAGER_CONTRACT_ID || manifestContracts.policyManager,
       trustEscrow: env.TRUST_ESCROW_CONTRACT_ID || manifestContracts.trustEscrow,
+      proofVerifier: env.PROOF_VERIFIER_CONTRACT_ID || manifestContracts.proofVerifier,
+    },
+    payment: {
+      facilitatorSecretKey: parsed.X402_FACILITATOR_SECRET_KEY || undefined,
+      payToPublicKey: parsed.X402_PAY_TO_PUBLIC_KEY,
+      paymentAssetContractId: parsed.X402_PAYMENT_ASSET_CONTRACT_ID,
+      paymentAssetSymbol: parsed.X402_PAYMENT_ASSET_SYMBOL,
+      paymentAmountAtomic: parsed.X402_PAYMENT_AMOUNT_ATOMIC,
+      maxTimeoutSeconds: parsed.X402_MAX_TIMEOUT_SECONDS,
     },
   };
 }
