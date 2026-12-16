@@ -34,6 +34,9 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - name: Install Stellar CLI 30.0.1 (required by soroban-sdk 30.0.0)
-        run: cargo install --locked stellar-cli --version 30.0.1
+      - name: Install Stellar CLI 30.0.1 (prebuilt binary, required by soroban-sdk 30.0.0)
+        run: |
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz \
+            | sudo tar -xz -C /usr/local/bin
+          stellar --version
       - run: stellar contract build
