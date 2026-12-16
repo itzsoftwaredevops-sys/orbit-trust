@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -7,6 +9,7 @@ import swaggerUi from '@fastify/swagger-ui';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import pg from 'pg';
 import { z, ZodError } from 'zod';
+import { verifySignedEvidence, type SignedEvidenceEnvelope } from '@orbit-trust/crypto';
 import { OrbitStellarClient } from '@orbit-trust/stellar-client';
 import { loadApiConfig, type ApiConfig } from './config.js';
 import {
@@ -960,6 +963,44 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
       return reply.status(404).send({ ok: false, error: { code: 'NOT_FOUND', message: 'Event not found' } });
     }
     return { ok: true, data: res.rows[0] };
+  });
+
+  // ===========================================================================
+  // PHASE 4: AGENT RUNTIME & EVIDENCE VERIFICATION ENDPOINTS
+  // ===========================================================================
+  app.post('/api/v1/evidence/verify', async (request) => {
+    const body = z
+      .object({
+        envelope: z.record(z.unknown()),
+        expected: z.object({
+          agreementIdHex: Hex64,
+          taskId: z.string().min(1).max(128),
+          providerAgentIdHex: Hex64,
+          trustedPublicKey: StellarPublicKey,
+          expectedKeyCommitmentHex: Hex64,
+          expectedKeyVersion: z.number().int().min(1),
+        }),
+      })
+      .parse(request.body);
+
+    const verification = verifySignedEvidence(
+      body.envelope as unknown as SignedEvidenceEnvelope,
+      body.expected
+    );
+    return { ok: true, data: verification };
+  });
+
+  app.get('/api/v1/agent-runtime/demo-evidence', async () => {
+    const candidates = [
+      resolve(process.cwd(), 'deployments/testnet/phase4-demo-evidence.json'),
+      resolve(process.cwd(), '../../deployments/testnet/phase4-demo-evidence.json'),
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) {
+        return { ok: true, available: true, data: JSON.parse(readFileSync(p, 'utf8')) };
+      }
+    }
+    return { ok: true, available: false, data: null };
   });
 
   app.addHook('onClose', async () => {
