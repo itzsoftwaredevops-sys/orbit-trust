@@ -100,6 +100,27 @@
       "initializationLedger": 6279248,
       "initializationStatus": "SUCCESS",
       "verifiedVersion": 1
+    },
+    "reputationRegistry": {
+      "contractName": "ReputationRegistry",
+      "wasmFile": "reputation_registry.wasm",
+      "wasmSha256": "897439f8ebba3ffd7e72882b32539b9e17a1575cc3ff2c45e27371dae85b7bc4",
+      "deployerPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "adminPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "network": "testnet",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "contractId": "CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5",
+      "contractExplorerUrl": "https://stellar.expert/explorer/testnet/contract/CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5",
+      "deploymentTxHash": "0e934d9c72c015f04a24a5f83bdce4a477dd496d3c5dc29473d26e68e223a77d",
+      "deploymentTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/0e934d9c72c015f04a24a5f83bdce4a477dd496d3c5dc29473d26e68e223a77d",
+      "deploymentLedger": 6279973,
+      "deploymentTimestamp": "2026-12-16T12:18:21.338Z",
+      "deploymentVerified": true,
+      "initializationTxHash": "11dbfc6f958eb35daf2cd8b4b1ad6ba8d4783d5b73e502e94a22d40dbddce9a7",
+      "initializationTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/11dbfc6f958eb35daf2cd8b4b1ad6ba8d4783d5b73e502e94a22d40dbddce9a7",
+      "initializationLedger": 6279974,
+      "initializationStatus": "SUCCESS",
+      "verifiedVersion": 1
     }
   },
   "crossContractConfiguration": {
@@ -112,7 +133,5 @@
       "explorerUrl": "https://stellar.expert/explorer/testnet/tx/30ee9ff6b17c22f44625967aeed7e85a787c0473afb4d5dc8ef244db27b248f0"
     }
   },
-  "deferredContracts": {
-    "ReputationRegistry": "Deferred to Phase 7 (scaffold only, not deployed)"
-  }
+  "deferredContracts": {}
 }
