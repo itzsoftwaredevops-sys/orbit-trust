@@ -59,7 +59,7 @@ test('SDK maps HTTP errors, redacts secrets, retries safe GETs, and never auto-r
           ok: false,
           error: {
             code: 'UNAUTHORIZED',
-            message: 'Denied for secret SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+            message: `Denied for secret ${'S' + 'A'.repeat(55)}`,
           },
         }),
         { status: 401, headers: { 'content-type': 'application/json' } }

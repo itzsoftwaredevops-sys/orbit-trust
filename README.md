@@ -4,8 +4,8 @@
 
 ORBIT TRUST is a decentralized trust and financial coordination protocol for autonomous AI agents built on **Stellar Testnet** and **Soroban (Rust)** smart contracts.
 
-> **Current Build Phase:** Phase 7 — `ReputationRegistry`, Verifiable Agent History, Trust Scoring & Reputation Integrity (**Completed & Exit-Gate Passed — `v0.7.0-rc.1`**).
-> All **5 Soroban smart contracts** (`AgentRegistry`, `PolicyManager`, `TrustEscrow`, `ProofVerifier`, `ReputationRegistry`) are now deployed and live-verified on **Stellar Testnet (Protocol 30)** with replay-safe event indexing, deterministic `reputation-score-v1` scoring, and Anti-Sybil controls. Full Next.js dashboard polish and hackathon packaging are scheduled for Phases 8–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_7_CLOSURE_REPORT.md](docs/PHASE_7_CLOSURE_REPORT.md).
+> **Current Build Phase:** Phase 8 — Next.js 15 Dashboard, TypeScript SDK & Developer Experience (**Completed & Exit-Gate Passed — `v0.8.0-rc.1`**).
+> All **5 Soroban smart contracts** are live on **Stellar Testnet (Protocol 30)**, paired with the patched **Next.js `15.5.31` App Router Dashboard** (`apps/dashboard`), public-ready **`@orbit-trust/sdk@0.8.0-rc.1`** (browser/server/types exports), and verified runnable examples (`examples/`). Independent security audit & hackathon submission packaging are scheduled for Phases 9–10. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/PHASE_8_CLOSURE_REPORT.md](docs/PHASE_8_CLOSURE_REPORT.md).
 
 ## Problem & Vision
 
@@ -90,11 +90,11 @@ npm run build
 npm test
 ```
 
-## Known Limitations (as of Phase 7 — `v0.7.0-rc.1`)
+## Known Limitations (as of Phase 8 — `v0.8.0-rc.1`)
 
 - MPP (`MppProtocolAdapter`) implements authentic challenge/credential parsing and validation, but `stellarMethodSupported` is `false` until a ratified Stellar MPP payment method specification is published; live Stellar HTTP payments execute over official `@x402/stellar@2.34.0` (x402 V2).
-- `apps/web` is a lightweight dark-first operational console; the full Next.js dashboard and TypeScript SDK polish are scheduled for Phase 8.
-- Reputation scores (`reputation-score-v1`) are deterministic off-chain metrics derived from on-chain `ReputationRegistry` records and are not an objective guarantee of future agent behavior.
+- Reputation scores (`reputation-score-v1`) are deterministic off-chain metrics derived from on-chain `ReputationRegistry` records (`authoritative: false`) and are not an objective guarantee of future agent behavior.
+- `@orbit-trust/sdk` is locally verified via `npm pack --dry-run` and not published to the public npm registry.
 - All deployments and settlements are strictly **Stellar Testnet** (`Protocol 30`) only; Mainnet is disabled by default.
 
 ## Security & Contributing
