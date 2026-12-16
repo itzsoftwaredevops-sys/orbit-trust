@@ -11,24 +11,48 @@ services:
       - "5432:5432"
     volumes:
       - orbit_postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U orbit -d orbit_trust"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    container_name: orbit-trust-redis
-    restart: unless-stopped
-    profiles: ["redis"]
+  api:
+    image: node:24-alpine
+    container_name: orbit-trust-api
+    working_dir: /app
+    command: ["node", "apps/api/dist/server.js"]
+    volumes:
+      - .:/app
+    environment:
+      DATABASE_URL: postgresql://orbit:orbit_dev_password@postgres:5432/orbit_trust
+      STELLAR_NETWORK: testnet
+      STELLAR_RPC_URL: https://soroban-testnet.stellar.org
+      API_PORT: 4000
+      API_HOST: 0.0.0.0
     ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["full"]
+
+  event-indexer:
+    image: node:24-alpine
+    container_name: orbit-trust-indexer
+    working_dir: /app
+    command: ["node", "services/event-indexer/dist/cli.js", "--once"]
+    volumes:
+      - .:/app
+    environment:
+      DATABASE_URL: postgresql://orbit:orbit_dev_password@postgres:5432/orbit_trust
+      STELLAR_NETWORK: testnet
+      STELLAR_RPC_URL: https://soroban-testnet.stellar.org
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["full"]
 
 volumes:
   orbit_postgres_data:
