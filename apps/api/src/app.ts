@@ -10,6 +10,17 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import pg from 'pg';
 import { z, ZodError } from 'zod';
 import { verifySignedEvidence, type SignedEvidenceEnvelope } from '@orbit-trust/crypto';
+import {
+  ALLOWED_TESTNET_ASSETS,
+  MppProtocolAdapter,
+  OrbitStellarX402Facilitator,
+  X402_SCHEME_EXACT,
+  X402_VERSION,
+  buildX402PaymentRequired,
+  decodeBase64Json,
+  encodeBase64Json,
+  issueAndPersistVerifiedReceipt,
+} from '@orbit-trust/payment-gateway';
 import { OrbitStellarClient } from '@orbit-trust/stellar-client';
 import { loadApiConfig, type ApiConfig } from './config.js';
 import {
@@ -58,6 +69,11 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     rpcUrl: config.stellarRpcUrl,
     networkPassphrase: config.stellarNetworkPassphrase,
   });
+  const facilitator = config.payment.facilitatorSecretKey
+    ? new OrbitStellarX402Facilitator(config.payment.facilitatorSecretKey, config.stellarRpcUrl)
+    : null;
+  const mppAdapter = new MppProtocolAdapter();
+  const inFlightPaymentPayloads = new Set<string>();
 
   const app = Fastify({
     logger: false,
@@ -76,9 +92,9 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
       openapi: '3.0.3',
       info: {
         title: 'ORBIT TRUST REST API',
-        version: '0.3.0-rc.1',
+        version: '0.6.0-rc.1',
         description:
-          'Versioned REST API for ORBIT TRUST autonomous AI agent identity, spending policies, conditional escrow, and Stellar Testnet event indexing.',
+          'Versioned REST API for ORBIT TRUST autonomous AI agent identity, spending policies, conditional escrow, cryptographic verification, Stellar Testnet event indexing, and x402 V2 agentic payments.',
       },
       components: {
         securitySchemes: {
@@ -891,7 +907,6 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
       network: config.stellarNetwork,
       contracts: config.contracts,
       deferred: {
-        proofVerifier: 'Phase 5',
         reputationRegistry: 'Phase 7',
       },
     },
@@ -1054,6 +1069,347 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     const candidates = [
       resolve(process.cwd(), 'deployments/testnet/proof-verifier-evidence.json'),
       resolve(process.cwd(), '../../deployments/testnet/proof-verifier-evidence.json'),
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) {
+        return { ok: true, available: true, data: JSON.parse(readFileSync(p, 'utf8')) };
+      }
+    }
+    return { ok: true, available: false, data: null };
+  });
+
+  // ===========================================================================
+  // PHASE 6: AGENTIC PAYMENTS — x402 V2, MPP & VERIFIABLE PAYMENT RECEIPTS
+  // ===========================================================================
+  app.get('/api/v1/x402/supported', async () => {
+    if (facilitator) {
+      return {
+        ok: true,
+        facilitatorConfigured: true,
+        data: facilitator.getSupported(),
+      };
+    }
+    return {
+      ok: true,
+      facilitatorConfigured: false,
+      data: {
+        x402Version: X402_VERSION,
+        kinds: [
+          {
+            x402Version: X402_VERSION,
+            scheme: X402_SCHEME_EXACT,
+            network: 'stellar:testnet',
+            extra: { areFeesSponsored: true },
+          },
+        ],
+        assets: Array.from(ALLOWED_TESTNET_ASSETS),
+        rpcUrl: config.stellarRpcUrl,
+      },
+    };
+  });
+
+  app.get('/api/v1/mpp/capabilities', async () => ({
+    ok: true,
+    data: mppAdapter.getCapabilities(),
+  }));
+
+  app.get('/api/v1/payments/protocols', async () => ({
+    ok: true,
+    data: {
+      network: 'stellar:testnet',
+      protocols: [
+        {
+          id: 'x402',
+          version: 2,
+          status: 'LIVE_TESTNET',
+          sdk: '@x402/stellar@2.34.0',
+          headers: ['PAYMENT-REQUIRED', 'PAYMENT-SIGNATURE', 'PAYMENT-RESPONSE'],
+          facilitatorConfigured: Boolean(facilitator),
+          assets: Array.from(ALLOWED_TESTNET_ASSETS),
+        },
+        {
+          id: 'mpp',
+          version: 'draft-ietf-httpauth-payment',
+          status: 'COMPATIBILITY_ADAPTER_ONLY',
+          stellarMethodSupported: false,
+          headers: ['WWW-Authenticate: Payment', 'Authorization: Payment', 'Payment-Receipt'],
+          note: mppAdapter.getCapabilities().note,
+        },
+      ],
+    },
+  }));
+
+  app.get('/api/v1/paid/research-package/:topic', async (request, reply) => {
+    const { topic } = z
+      .object({
+        topic: z
+          .string()
+          .regex(/^[a-zA-Z0-9._-]{2,80}$/, 'Topic must be 2-80 alphanumeric, dot, underscore, or hyphen characters'),
+      })
+      .parse(request.params);
+
+    const resourcePath = `/api/v1/paid/research-package/${topic}`;
+    const feePayer = facilitator?.getSupported().signers['stellar:testnet']?.[0];
+    const paymentRequired = buildX402PaymentRequired({
+      resourceUrl: resourcePath,
+      description: `DataAgent deterministic synthetic research package for topic "${topic}"`,
+      payTo: config.payment.payToPublicKey,
+      amountStroops: config.payment.paymentAmountAtomic,
+      assetContract: config.payment.paymentAssetContractId,
+      maxTimeoutSeconds: config.payment.maxTimeoutSeconds,
+      feePayer,
+    });
+    const requirements = paymentRequired.accepts[0];
+    const encodedRequired = encodeBase64Json(paymentRequired);
+
+    const rawSigHeader = request.headers['payment-signature'];
+    const signatureHeader =
+      typeof rawSigHeader === 'string' && rawSigHeader.trim().length > 0 ? rawSigHeader.trim() : null;
+
+    if (!signatureHeader) {
+      reply.header('PAYMENT-REQUIRED', encodedRequired);
+      return reply.status(402).send({
+        ok: false,
+        error: {
+          code: 'PAYMENT_REQUIRED',
+          message: 'Valid x402 V2 Stellar Testnet payment authorization required',
+        },
+        paymentRequired,
+        correlationId: request.correlationId,
+      });
+    }
+
+    // Parse & strictly validate PAYMENT-SIGNATURE payload
+    let paymentPayload: {
+      x402Version?: number;
+      accepted?: {
+        scheme?: string;
+        network?: string;
+        asset?: string;
+        amount?: string;
+        payTo?: string;
+      };
+      payload?: Record<string, unknown>;
+    };
+    try {
+      paymentPayload = decodeBase64Json(signatureHeader);
+    } catch {
+      reply.header('PAYMENT-REQUIRED', encodedRequired);
+      return reply.status(402).send({
+        ok: false,
+        error: { code: 'MALFORMED_PAYMENT_SIGNATURE', message: 'Invalid Base64 JSON in PAYMENT-SIGNATURE header' },
+        correlationId: request.correlationId,
+      });
+    }
+
+    if (
+      paymentPayload.x402Version !== X402_VERSION ||
+      paymentPayload.accepted?.scheme !== X402_SCHEME_EXACT ||
+      paymentPayload.accepted?.network !== 'stellar:testnet' ||
+      paymentPayload.accepted?.asset !== requirements.asset ||
+      paymentPayload.accepted?.amount !== requirements.amount ||
+      paymentPayload.accepted?.payTo !== requirements.payTo
+    ) {
+      reply.header('PAYMENT-REQUIRED', encodedRequired);
+      return reply.status(402).send({
+        ok: false,
+        error: {
+          code: 'PAYMENT_REQUIREMENTS_MISMATCH',
+          message: 'Submitted payment payload does not match required x402 V2 Stellar Testnet parameters',
+        },
+        correlationId: request.correlationId,
+      });
+    }
+
+    // Replay protection: deterministic hash of the exact submitted PAYMENT-SIGNATURE
+    const payloadHash = sha256Hex(signatureHeader);
+    const paymentId = `pay_${payloadHash.slice(0, 32)}`;
+
+    if (inFlightPaymentPayloads.has(payloadHash)) {
+      return reply.status(409).send({
+        ok: false,
+        error: {
+          code: 'PAYMENT_REPLAY_IN_FLIGHT',
+          message: 'Identical x402 payment payload is already being settled',
+        },
+        correlationId: request.correlationId,
+      });
+    }
+
+    const existingIntent = await pool.query<{ status: string; tx_hash: string | null }>(
+      'SELECT status, tx_hash FROM payment_intents WHERE payment_id = $1 LIMIT 1',
+      [paymentId]
+    );
+    if (existingIntent.rows.length > 0) {
+      return reply.status(409).send({
+        ok: false,
+        error: {
+          code: 'PAYMENT_REPLAY_DETECTED',
+          message: 'This x402 payment payload has already been consumed and cannot be replayed',
+        },
+        correlationId: request.correlationId,
+      });
+    }
+
+    if (!facilitator) {
+      return reply.status(503).send({
+        ok: false,
+        error: {
+          code: 'FACILITATOR_UNAVAILABLE',
+          message: 'Stellar Testnet x402 facilitator is not configured on this API instance',
+        },
+        correlationId: request.correlationId,
+      });
+    }
+
+    inFlightPaymentPayloads.add(payloadHash);
+    try {
+      const tVerifyStart = Date.now();
+      const verifyResult = await facilitator.verify(paymentPayload as never, requirements);
+      const verifyMs = Date.now() - tVerifyStart;
+
+      if (!verifyResult.isValid) {
+        reply.header('PAYMENT-REQUIRED', encodedRequired);
+        return reply.status(402).send({
+          ok: false,
+          error: {
+            code: 'PAYMENT_VERIFICATION_FAILED',
+            message: verifyResult.invalidMessage ?? verifyResult.invalidReason ?? 'Payment verification failed',
+            reason: verifyResult.invalidReason,
+          },
+          correlationId: request.correlationId,
+        });
+      }
+
+      const tSettleStart = Date.now();
+      const settleResult = await facilitator.settle(paymentPayload as never, requirements);
+      const settleMs = Date.now() - tSettleStart;
+
+      if (!settleResult.success || !settleResult.transaction) {
+        reply.header('PAYMENT-REQUIRED', encodedRequired);
+        return reply.status(402).send({
+          ok: false,
+          error: {
+            code: 'PAYMENT_SETTLEMENT_FAILED',
+            message: settleResult.errorMessage ?? settleResult.errorReason ?? 'Stellar Testnet settlement failed',
+            reason: settleResult.errorReason,
+          },
+          correlationId: request.correlationId,
+        });
+      }
+
+      const tConfirmStart = Date.now();
+      const receipt = await issueAndPersistVerifiedReceipt({
+        pool,
+        stellarClient: stellar,
+        paymentId,
+        payerAddress: settleResult.payer ?? verifyResult.payer ?? 'UNKNOWN_PAYER',
+        payeeAddress: requirements.payTo,
+        assetContract: requirements.asset,
+        amount: requirements.amount,
+        transactionHash: settleResult.transaction,
+        resourceId: resourcePath,
+        challengeId: payloadHash.slice(0, 24),
+        requirements,
+        settlementResponse: settleResult,
+      });
+      const confirmMs = Date.now() - tConfirmStart;
+
+      const deterministicRecords = [
+        {
+          index: 1,
+          metric: 'soroban_protocol_version',
+          value: 30,
+          source: 'SYNTHETIC_TEST_DATA',
+        },
+        {
+          index: 2,
+          metric: 'x402_settlement_asset',
+          value: config.payment.paymentAssetSymbol,
+          contractId: requirements.asset,
+          source: 'SYNTHETIC_TEST_DATA',
+        },
+        {
+          index: 3,
+          metric: 'topic_focus',
+          value: topic,
+          source: 'SYNTHETIC_TEST_DATA',
+        },
+      ];
+      const contentHash = sha256Hex(JSON.stringify({ topic, records: deterministicRecords }));
+
+      const researchPackage = {
+        schemaVersion: '1.0',
+        dataClassification: 'SYNTHETIC_TEST_DATA',
+        topic,
+        providerPublicKey: requirements.payTo,
+        contentHash,
+        records: deterministicRecords,
+        deliveredAt: new Date().toISOString(),
+      };
+
+      const paymentResponseHeader = encodeBase64Json({
+        success: true,
+        transaction: receipt.transactionHash,
+        network: receipt.network,
+        payer: receipt.payerAddress,
+        receiptId: receipt.receiptId,
+        ledger: receipt.ledger,
+      });
+      reply.header('PAYMENT-RESPONSE', paymentResponseHeader);
+
+      return reply.status(200).send({
+        ok: true,
+        data: {
+          resource: researchPackage,
+          receipt,
+          timings: {
+            verifyMs,
+            settleMs,
+            confirmAndPersistMs: confirmMs,
+          },
+        },
+      });
+    } finally {
+      inFlightPaymentPayloads.delete(payloadHash);
+    }
+  });
+
+  app.get('/api/v1/payments/receipts', async (request) => {
+    const query = PaginationSchema.parse(request.query);
+    const rows = (
+      await pool.query(
+        'SELECT * FROM payment_receipts ORDER BY confirmed_at DESC LIMIT $1 OFFSET $2',
+        [query.limit, query.offset]
+      )
+    ).rows;
+    return { ok: true, data: rows, pagination: { limit: query.limit, offset: query.offset } };
+  });
+
+  app.get('/api/v1/payments/receipts/:receiptId', async (request, reply) => {
+    const { receiptId } = z.object({ receiptId: z.string().min(4).max(128) }).parse(request.params);
+    const res = await pool.query('SELECT * FROM payment_receipts WHERE receipt_id = $1 LIMIT 1', [receiptId]);
+    if (res.rows.length === 0) {
+      return reply.status(404).send({ ok: false, error: { code: 'NOT_FOUND', message: 'Payment receipt not found' } });
+    }
+    return { ok: true, data: res.rows[0] };
+  });
+
+  app.get('/api/v1/payments/intents', async (request) => {
+    const query = PaginationSchema.parse(request.query);
+    const rows = (
+      await pool.query(
+        'SELECT * FROM payment_intents ORDER BY created_at DESC LIMIT $1 OFFSET $2',
+        [query.limit, query.offset]
+      )
+    ).rows;
+    return { ok: true, data: rows, pagination: { limit: query.limit, offset: query.offset } };
+  });
+
+  app.get('/api/v1/payments/demo-evidence', async () => {
+    const candidates = [
+      resolve(process.cwd(), 'deployments/testnet/phase6-payment-evidence.json'),
+      resolve(process.cwd(), '../../deployments/testnet/phase6-payment-evidence.json'),
     ];
     for (const p of candidates) {
       if (existsSync(p)) {

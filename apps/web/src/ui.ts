@@ -65,6 +65,17 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
       <div id="crypto-box" class="mono">Loading live ProofVerifier Testnet verification records...</div>
     </section>
 
+    <section class="grid-2">
+      <div class="card">
+        <h2>Agentic Payments — x402 V2 Live Stellar Testnet</h2>
+        <div id="x402-box" class="mono">Loading x402 V2 payment settlement evidence...</div>
+      </div>
+      <div class="card">
+        <h2>MPP Compatibility & Payment Protocol Adapters</h2>
+        <div id="mpp-box" class="mono">Loading MPP adapter capabilities...</div>
+      </div>
+    </section>
+
     <section class="card">
       <h2>Agreement & Escrow Lifecycle — Live Stellar Testnet Transactions</h2>
       <table>
@@ -77,12 +88,34 @@ export function renderDashboardHtml(apiBaseUrl: string): string {
     const API = "${safeApiUrl}";
     async function load() {
       try {
-        const [net, idx, demo, pv] = await Promise.all([
+        const [net, idx, demo, pv, payDemo, mppCap] = await Promise.all([
           fetch(API + '/network').then(r => r.json()),
           fetch(API + '/indexer/status').then(r => r.json()),
           fetch(API + '/agent-runtime/demo-evidence').then(r => r.json()),
-          fetch(API + '/crypto/proof-verifier/evidence').then(r => r.json())
+          fetch(API + '/crypto/proof-verifier/evidence').then(r => r.json()),
+          fetch(API + '/payments/demo-evidence').then(r => r.json()),
+          fetch(API + '/mpp/capabilities').then(r => r.json())
         ]);
+        if (payDemo.ok && payDemo.available && payDemo.data) {
+          const x = payDemo.data;
+          document.getElementById('x402-box').innerHTML =
+            'Protocol: <span class="tag tag-green">x402 V2 (@x402/stellar@2.34.0)</span><br/><br/>' +
+            'Resource: ' + x.resource + '<br/>' +
+            'Amount: ' + (Number(x.receipt.amount) / 1e7) + ' XLM (' + x.receipt.amount + ' stroops)<br/>' +
+            'Receipt ID: ' + x.receipt.receiptId + '<br/>' +
+            'Tx: <a target="_blank" rel="noopener" href="' + x.receipt.explorerUrl + '">' + x.receipt.transactionHash.slice(0,16) + '...</a> (Ledger ' + x.receipt.ledger + ')<br/>' +
+            'Replay Rejected: <span class="tag tag-green">' + (x.replayProtection.rejected ? 'HTTP ' + x.replayProtection.status : 'UNVERIFIED') + '</span>';
+        } else {
+          document.getElementById('x402-box').textContent = 'No Phase 6 x402 V2 live Testnet receipt recorded yet.';
+        }
+        if (mppCap.ok && mppCap.data) {
+          const m = mppCap.data;
+          document.getElementById('mpp-box').innerHTML =
+            'Protocol: <span class="tag tag-violet">MPP (HTTP Payment Auth)</span><br/><br/>' +
+            'Supported Headers: ' + Object.values(m.headers).join(', ') + '<br/>' +
+            'Stellar Method Supported: <strong>' + String(m.stellarMethodSupported) + '</strong><br/>' +
+            'Note: ' + m.note;
+        }
         if (pv.ok && pv.available && pv.data) {
           const p = pv.data;
           document.getElementById('crypto-box').innerHTML =

@@ -1,0 +1,124 @@
+{
+  "phase": 6,
+  "protocol": "x402",
+  "protocolVersion": 2,
+  "sdk": "@x402/stellar@2.34.0",
+  "network": "stellar:testnet",
+  "executedAt": "2026-12-16T11:41:17.017Z",
+  "resource": "/api/v1/paid/research-package/stellar-x402-p30",
+  "actors": {
+    "facilitatorPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+    "buyerPublicKey": "GBNBILMMNTXZNT7O2POX3MKQ3QMDZS3K46CA5DN5Y26PHHFBMCRCBTXK",
+    "providerPublicKey": "GCSF26HUKYEZQDJIQPLUTONXUOGCU2QXCTD3VBQPQLIPTAJOJDXLUHG3"
+  },
+  "policyEvaluated": {
+    "allowedAsset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "maxPerTxStroops": "20000000",
+    "maxCumulativeStroops": "50000000",
+    "requestedStroops": "5000000",
+    "allowed": true
+  },
+  "unpaidChallenge": {
+    "httpStatus": 402,
+    "header": "PAYMENT-REQUIRED",
+    "scheme": "exact",
+    "network": "stellar:testnet",
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "amount": "5000000",
+    "payTo": "GCSF26HUKYEZQDJIQPLUTONXUOGCU2QXCTD3VBQPQLIPTAJOJDXLUHG3"
+  },
+  "settlement": {
+    "httpStatus": 200,
+    "header": "PAYMENT-RESPONSE",
+    "paymentResponse": {
+      "success": true,
+      "transaction": "238d97d6a7b75064b3575d4a13d12c8d57d0dc915365dededd141e00c51840aa",
+      "network": "stellar:testnet",
+      "payer": "GBNBILMMNTXZNT7O2POX3MKQ3QMDZS3K46CA5DN5Y26PHHFBMCRCBTXK",
+      "receiptId": "rcpt_32c8d1860fb404c57eaf1381e8fc67c9",
+      "ledger": 6279526
+    }
+  },
+  "receipt": {
+    "schemaVersion": "1.0",
+    "receiptId": "rcpt_32c8d1860fb404c57eaf1381e8fc67c9",
+    "paymentId": "pay_98bba1d50d5b070585dc7574d09de981",
+    "protocol": "x402",
+    "protocolVersion": 2,
+    "scheme": "exact",
+    "network": "stellar:testnet",
+    "payerAddress": "GBNBILMMNTXZNT7O2POX3MKQ3QMDZS3K46CA5DN5Y26PHHFBMCRCBTXK",
+    "payeeAddress": "GCSF26HUKYEZQDJIQPLUTONXUOGCU2QXCTD3VBQPQLIPTAJOJDXLUHG3",
+    "assetContract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "amount": "5000000",
+    "decimals": 7,
+    "transactionHash": "238d97d6a7b75064b3575d4a13d12c8d57d0dc915365dededd141e00c51840aa",
+    "ledger": 6279526,
+    "settlementStatus": "CONFIRMED",
+    "resourceId": "/api/v1/paid/research-package/stellar-x402-p30",
+    "challengeId": "98bba1d50d5b070585dc7574",
+    "createdAt": "2026-12-16T11:41:27.604Z",
+    "confirmedAt": "2026-12-16T11:41:24.000Z",
+    "verificationMethod": "stellar-rpc",
+    "explorerUrl": "https://stellar.expert/explorer/testnet/tx/238d97d6a7b75064b3575d4a13d12c8d57d0dc915365dededd141e00c51840aa"
+  },
+  "deliveredResource": {
+    "schemaVersion": "1.0",
+    "dataClassification": "SYNTHETIC_TEST_DATA",
+    "topic": "stellar-x402-p30",
+    "providerPublicKey": "GCSF26HUKYEZQDJIQPLUTONXUOGCU2QXCTD3VBQPQLIPTAJOJDXLUHG3",
+    "contentHash": "679fe592009092a0481a00c7e0056cd6cb63ff10d6d062219f0018ef05422c9c",
+    "records": [
+      {
+        "index": 1,
+        "metric": "soroban_protocol_version",
+        "value": 30,
+        "source": "SYNTHETIC_TEST_DATA"
+      },
+      {
+        "index": 2,
+        "metric": "x402_settlement_asset",
+        "value": "XLM",
+        "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "source": "SYNTHETIC_TEST_DATA"
+      },
+      {
+        "index": 3,
+        "metric": "topic_focus",
+        "value": "stellar-x402-p30",
+        "source": "SYNTHETIC_TEST_DATA"
+      }
+    ],
+    "deliveredAt": "2026-12-16T11:41:27.686Z"
+  },
+  "replayProtection": {
+    "rejected": true,
+    "status": 409,
+    "errorCode": "PAYMENT_REPLAY_DETECTED"
+  },
+  "mppStatus": {
+    "protocol": "mpp",
+    "headers": {
+      "challenge": "WWW-Authenticate: Payment ...",
+      "credential": "Authorization: Payment ...",
+      "receipt": "Payment-Receipt: ..."
+    },
+    "intentsSupported": [
+      "charge"
+    ],
+    "intentsDeferred": [
+      "session",
+      "subscription"
+    ],
+    "stellarMethodSupported": false,
+    "status": "ADAPTER_READY_AWAITING_STELLAR_METHOD_SPEC",
+    "note": "MPP challenge/credential/receipt parsing and validation are implemented; live Stellar settlement uses official @x402/stellar V2."
+  },
+  "timings": {
+    "signMs": 3849,
+    "verifyMs": 1236,
+    "settleMs": 3997,
+    "confirmAndPersistMs": 384,
+    "totalEndToEndMs": 10708
+  }
+}
