@@ -1,0 +1,307 @@
+{
+  "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+  "executedAt": "2026-12-16T10:28:18.550Z",
+  "network": "testnet",
+  "contracts": {
+    "agentRegistry": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+    "policyManager": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+    "trustEscrow": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+    "xlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "buyer": {
+    "name": "ResearchBot",
+    "role": "BUYER",
+    "agentIdHex": "fe7a697b050f53f569e5547419ed936783ce4a66daad104e2a769180d546f61a",
+    "ownerPublicKey": "GBNBILMMNTXZNT7O2POX3MKQ3QMDZS3K46CA5DN5Y26PHHFBMCRCBTXK",
+    "keyCommitmentHex": "0eb1cc630d2b1f2c73cd471ba5c692f846d0d51972ebfec3b690b4f869011e9d",
+    "keyVersion": 1,
+    "metadataUri": "https://orbit-trust.io/agents/research-bot.json",
+    "registrationTxHash": "0eb0f836692fc3c5b94b44b018d100b4c2d2ac0cd674e3ba6805334a35387299",
+    "registrationLedger": 6278637
+  },
+  "provider": {
+    "name": "DataAgent",
+    "role": "PROVIDER",
+    "agentIdHex": "081ea8e930f815fa380360993555c337359dc19b009dc5735870ce2510f176c2",
+    "ownerPublicKey": "GCSF26HUKYEZQDJIQPLUTONXUOGCU2QXCTD3VBQPQLIPTAJOJDXLUHG3",
+    "keyCommitmentHex": "f2b4f2a824e40fc35b301535a941af53fd7ffe55e6dd52b9bd593141498ab9fd",
+    "keyVersion": 1,
+    "metadataUri": "https://orbit-trust.io/agents/data-agent.json",
+    "registrationTxHash": "198af333118ecf1ba812b0ba08c71df650beb5c5bcf589bff064ea2999506f63",
+    "registrationLedger": 6278638
+  },
+  "capability": {
+    "capabilityId": "structured-research-package-v1",
+    "name": "Structured Research Data Package",
+    "description": "Deterministic synthetic research dataset generation with canonical SHA-256 commitment and Ed25519 attestation.",
+    "priceStroops": "10000000",
+    "assetContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "deterministic": true,
+    "schemaVersion": "1.0.0"
+  },
+  "policy": {
+    "policyIdHex": "74eabe4b662ae9e3871615c751c1bee3733793cfc9f3744b6a6a6b733caae35a",
+    "maxPerTxStroops": "20000000",
+    "maxCumulativeStroops": "50000000",
+    "createTxHash": "eaf36626f5612c870912d189f3c71d09455a40d1b633958ef803ee8bb2023028",
+    "authorizeSpendTxHash": "4a8e31b5904fce9fb2dd32c72d3077194acf3c86daa4d3265128b6b8fac67065",
+    "recordSpendTxHash": "7b73ef909ca15271bbd80349f76691faad5e18b7110b0e4816996a779393a558"
+  },
+  "agreement": {
+    "agreementIdHex": "34df0584a8b95c197afde9a18b8fd7ec20f282f15e556362235c86d8d8103c63",
+    "taskId": "task-34df0584a8b9",
+    "amountStroops": "10000000",
+    "createTxHash": "2182fee43112ca472ff4a78336ba9d146e84c7845873b95ee9e9740319dbcaa2",
+    "fundTxHash": "d5358961cddc5ada74a5efb50ed1f070de5b7d3769f03a3df60090d5e322a54b",
+    "startTxHash": "70b487f06e7b4a65b25cbd2e9f2ed9a15be06231647aa45576c083b3886f0359",
+    "submitEvidenceTxHash": "9da7ec3ae3e73853753ab469dce17af9248ae975977964344456052b16aada86",
+    "approveTxHash": "780642de6f673014c28c1a77446739efffc1dfdaa6ff3f4365245361563c3c74",
+    "releaseTxHash": "5fdc7bdcf9e8bae118abe8e1821f4daa37a1cda8892db8d2ab067d7190f02b24",
+    "settlementLedger": 6278648,
+    "settlementExplorerUrl": "https://stellar.expert/explorer/testnet/tx/5fdc7bdcf9e8bae118abe8e1821f4daa37a1cda8892db8d2ab067d7190f02b24",
+    "finalOnChainReleasedAmount": "10000000"
+  },
+  "evidence": {
+    "storageUri": "local://evidence/4b09a27385cef084f026e610482e14a7872851e5c929bb26e4510f98adf30336.json",
+    "commitmentHash": "4b09a27385cef084f026e610482e14a7872851e5c929bb26e4510f98adf30336",
+    "algorithm": "Ed25519",
+    "keyVersion": 1,
+    "envelope": {
+      "schemaVersion": "1.0.0",
+      "algorithm": "Ed25519",
+      "agreementIdHex": "34df0584a8b95c197afde9a18b8fd7ec20f282f15e556362235c86d8d8103c63",
+      "taskId": "task-34df0584a8b9",
+      "providerAgentIdHex": "081ea8e930f815fa380360993555c337359dc19b009dc5735870ce2510f176c2",
+      "keyVersion": 1,
+      "payload": {
+        "taskId": "task-34df0584a8b9",
+        "agreementIdHex": "34df0584a8b95c197afde9a18b8fd7ec20f282f15e556362235c86d8d8103c63",
+        "topic": "Stellar Protocol 30 Autonomous Escrow Benchmark",
+        "dataSourceType": "SYNTHETIC_TEST_DATA",
+        "disclaimer": "Deterministic synthetic benchmark dataset generated locally by DataAgent for ORBIT TRUST Phase 4 verification.",
+        "providerAgentIdHex": "081ea8e930f815fa380360993555c337359dc19b009dc5735870ce2510f176c2",
+        "executedAt": "2026-12-16T10:27:58.544Z",
+        "records": [
+          {
+            "recordId": "task-34df0584a8b9-001",
+            "category": "protocol_benchmark",
+            "metric": "soroban_ledger_close_target_sec",
+            "value": "5.0",
+            "sourceLabel": "synthetic-stellar-p30-fixture"
+          },
+          {
+            "recordId": "task-34df0584a8b9-002",
+            "category": "escrow_safety",
+            "metric": "cei_double_settlement_guard",
+            "value": "ENFORCED_ON_CHAIN",
+            "sourceLabel": "synthetic-orbit-escrow-fixture"
+          },
+          {
+            "recordId": "task-34df0584a8b9-003",
+            "category": "policy_governance",
+            "metric": "cumulative_quota_enforcement",
+            "value": "POLICY_MANAGER_SOROBAN",
+            "sourceLabel": "synthetic-orbit-policy-fixture"
+          }
+        ]
+      },
+      "canonicalPayloadHash": "4b09a27385cef084f026e610482e14a7872851e5c929bb26e4510f98adf30336",
+      "signatureHex": "d5af93d7ded68ee2f539676ac21c35fa859143054dd062beac222a1053f2e79155a660e16d58fa768200242ada8f4bb34502b54a91beabc60f803f55ea630200"
+    },
+    "verification": {
+      "valid": true,
+      "algorithm": "Ed25519",
+      "commitmentHash": "4b09a27385cef084f026e610482e14a7872851e5c929bb26e4510f98adf30336",
+      "verifiedAt": "2026-12-16T10:28:02.263Z",
+      "reasons": [],
+      "cryptographicGuarantee": "Ed25519 signature proves the canonical payload was signed by the registered key and has not been altered since signing; it does not attest to external factual truth."
+    }
+  },
+  "steps": [
+    {
+      "step": "register_buyer_agent",
+      "stage": "IDENTITY",
+      "actor": "ResearchBot",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "0eb0f836692fc3c5b94b44b018d100b4c2d2ac0cd674e3ba6805334a35387299",
+      "ledger": 6278637,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0eb0f836692fc3c5b94b44b018d100b4c2d2ac0cd674e3ba6805334a35387299",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:22.367Z"
+    },
+    {
+      "step": "register_provider_agent",
+      "stage": "IDENTITY",
+      "actor": "DataAgent",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "198af333118ecf1ba812b0ba08c71df650beb5c5bcf589bff064ea2999506f63",
+      "ledger": 6278638,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/198af333118ecf1ba812b0ba08c71df650beb5c5bcf589bff064ea2999506f63",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:28.419Z"
+    },
+    {
+      "step": "create_buyer_policy",
+      "stage": "POLICY",
+      "actor": "ResearchBot",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "eaf36626f5612c870912d189f3c71d09455a40d1b633958ef803ee8bb2023028",
+      "ledger": 6278639,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/eaf36626f5612c870912d189f3c71d09455a40d1b633958ef803ee8bb2023028",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:32.924Z"
+    },
+    {
+      "step": "authorize_policy_spend",
+      "stage": "POLICY",
+      "actor": "ResearchBot",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "4a8e31b5904fce9fb2dd32c72d3077194acf3c86daa4d3265128b6b8fac67065",
+      "ledger": 6278640,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/4a8e31b5904fce9fb2dd32c72d3077194acf3c86daa4d3265128b6b8fac67065",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:39.157Z"
+    },
+    {
+      "step": "create_agreement",
+      "stage": "PROPOSED",
+      "actor": "ResearchBot",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "2182fee43112ca472ff4a78336ba9d146e84c7845873b95ee9e9740319dbcaa2",
+      "ledger": 6278641,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/2182fee43112ca472ff4a78336ba9d146e84c7845873b95ee9e9740319dbcaa2",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:42.946Z"
+    },
+    {
+      "step": "fund_escrow",
+      "stage": "FUNDED",
+      "actor": "ResearchBot",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "d5358961cddc5ada74a5efb50ed1f070de5b7d3769f03a3df60090d5e322a54b",
+      "ledger": 6278642,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/d5358961cddc5ada74a5efb50ed1f070de5b7d3769f03a3df60090d5e322a54b",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:49.197Z"
+    },
+    {
+      "step": "record_policy_spend",
+      "stage": "FUNDED",
+      "actor": "ResearchBot",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "7b73ef909ca15271bbd80349f76691faad5e18b7110b0e4816996a779393a558",
+      "ledger": 6278643,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/7b73ef909ca15271bbd80349f76691faad5e18b7110b0e4816996a779393a558",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:54.585Z"
+    },
+    {
+      "step": "start_execution",
+      "stage": "IN_PROGRESS",
+      "actor": "DataAgent",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "70b487f06e7b4a65b25cbd2e9f2ed9a15be06231647aa45576c083b3886f0359",
+      "ledger": 6278644,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/70b487f06e7b4a65b25cbd2e9f2ed9a15be06231647aa45576c083b3886f0359",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:27:58.544Z"
+    },
+    {
+      "step": "submit_signed_evidence",
+      "stage": "EVIDENCE_SUBMITTED",
+      "actor": "DataAgent",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "9da7ec3ae3e73853753ab469dce17af9248ae975977964344456052b16aada86",
+      "ledger": 6278645,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/9da7ec3ae3e73853753ab469dce17af9248ae975977964344456052b16aada86",
+      "details": {
+        "commitmentHash": "4b09a27385cef084f026e610482e14a7872851e5c929bb26e4510f98adf30336",
+        "storageUri": "local://evidence/4b09a27385cef084f026e610482e14a7872851e5c929bb26e4510f98adf30336.json"
+      },
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:28:02.246Z"
+    },
+    {
+      "step": "verify_provider_evidence",
+      "stage": "EVIDENCE_VERIFIED",
+      "actor": "ResearchBot",
+      "enforcementLayer": "CRYPTO_VERIFIER",
+      "status": "OK",
+      "details": {
+        "algorithm": "Ed25519",
+        "commitmentHash": "4b09a27385cef084f026e610482e14a7872851e5c929bb26e4510f98adf30336",
+        "verifiedAt": "2026-12-16T10:28:02.263Z"
+      },
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:28:02.263Z"
+    },
+    {
+      "step": "approve_delivery",
+      "stage": "APPROVED",
+      "actor": "ResearchBot",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "780642de6f673014c28c1a77446739efffc1dfdaa6ff3f4365245361563c3c74",
+      "ledger": 6278646,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/780642de6f673014c28c1a77446739efffc1dfdaa6ff3f4365245361563c3c74",
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:28:08.705Z"
+    },
+    {
+      "step": "release_payment_verified",
+      "stage": "SETTLED",
+      "actor": "SOROBAN_TESTNET",
+      "enforcementLayer": "SOROBAN_CONTRACT",
+      "status": "OK",
+      "txHash": "5fdc7bdcf9e8bae118abe8e1821f4daa37a1cda8892db8d2ab067d7190f02b24",
+      "ledger": 6278648,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/5fdc7bdcf9e8bae118abe8e1821f4daa37a1cda8892db8d2ab067d7190f02b24",
+      "details": {
+        "releasedAmountStroops": "10000000"
+      },
+      "correlationId": "ab1ac4c7-bec0-4321-91b7-c88dab8c321a",
+      "timestamp": "2026-12-16T10:28:18.550Z"
+    }
+  ],
+  "indexerSync": [
+    {
+      "contractName": "AgentRegistry",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "startLedger": 6278309,
+      "endLedger": 6278648,
+      "fetchedCount": 2,
+      "insertedCount": 2,
+      "duplicatesSkipped": 0,
+      "verifiedTxCount": 2
+    },
+    {
+      "contractName": "PolicyManager",
+      "contractId": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "startLedger": 6278310,
+      "endLedger": 6278648,
+      "fetchedCount": 3,
+      "insertedCount": 3,
+      "duplicatesSkipped": 0,
+      "verifiedTxCount": 3
+    },
+    {
+      "contractName": "TrustEscrow",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "startLedger": 6278311,
+      "endLedger": 6278649,
+      "fetchedCount": 6,
+      "insertedCount": 6,
+      "duplicatesSkipped": 0,
+      "verifiedTxCount": 6
+    }
+  ]
+}
