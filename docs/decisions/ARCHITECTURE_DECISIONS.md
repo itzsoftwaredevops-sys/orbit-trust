@@ -74,3 +74,10 @@
 - **Context:** Phase 7 requires immutable, verifiable agent reputation history without unbounded on-chain storage loops or opaque black-box trust scores.
 - **Decision:** Deploy `ReputationRegistry` (`CBCQL36S2ZRHF5G5W3YHYXSTDBKXRARINNX5NV5IYW22MALDKTSM5ED5`, `21,186 B` optimized WASM) as the authoritative on-chain store for issuer-authorized, source-deduplicated, immutable reputation records with bounded pagination (`1..=50`) and linked superseding corrections. Keep derived scoring (`reputation-score-v1`, basis points `0..=10000`), sample-size confidence dampening, and Anti-Sybil pattern flags off-chain in `@orbit-trust/shared`, indexed via `StellarEventIndexer` into PostgreSQL (`0003_reputation_registry.sql`).
 - **Rationale:** Preserves Soroban gas/storage predictability and immutable on-chain provenance while enabling transparent, versioned, explainable scoring and replay-safe indexing.
+
+## ADR-012: Next.js 15 App Router Dashboard (`apps/dashboard`) & Split Browser/Server `@orbit-trust/sdk`
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Context:** Phase 8 delivers both a polished Next.js dashboard and a reusable public-quality TypeScript SDK while preserving zero secret leakage into browser bundles and zero duplicate business logic.
+- **Decision:** Introduce `apps/dashboard` on patched `next@15.5.31` (resolving CVE-2025-66478) + `react@19.1.0` + `tailwindcss@4.1.8` using Server Components backed by `@orbit-trust/sdk/server` and `HttpOnly` cookie auth routes, while keeping `apps/web` intact for backward compatibility. Split `@orbit-trust/sdk` into `.`, `./browser`, `./server`, and `./types` exports backed by `@orbit-trust/api-client` with safe GET-only retries, `SettlementUnknownError` timeout handling, and automatic secret redaction.
+- **Rationale:** Guarantees clean separation between browser-safe and server-only runtimes, eliminates known Next.js CVEs, and ensures the Dashboard and SDK read identical authoritative API and Testnet data.
