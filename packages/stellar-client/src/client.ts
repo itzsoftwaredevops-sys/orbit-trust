@@ -1,7 +1,6 @@
 import {
   Asset,
   Contract,
-  Memo,
   TransactionBuilder,
   rpc,
   scValToNative,
@@ -35,7 +34,6 @@ export interface ContractInvokeWriteParams {
   method: string;
   args?: xdr.ScVal[];
   signer: StellarWalletAdapter;
-  memo?: string;
 }
 
 export interface ContractInvokeReadParams {
@@ -168,18 +166,13 @@ export class OrbitStellarClient {
     const account = await this.getAccount(sourcePublicKey);
     const contract = new Contract(params.contractId);
 
-    const builder = new TransactionBuilder(account, {
+    const rawTx = new TransactionBuilder(account, {
       fee: this.config.defaultFee,
       networkPassphrase: this.config.networkPassphrase,
     })
       .addOperation(contract.call(params.method, ...(params.args ?? [])))
-      .setTimeout(this.config.txTimeoutSeconds);
-
-    if (params.memo) {
-      builder.addMemo(Memo.text(params.memo.slice(0, 28)));
-    }
-
-    const rawTx = builder.build();
+      .setTimeout(this.config.txTimeoutSeconds)
+      .build();
 
     // 1. SIMULATE
     const sim = await this.withRetry(`simulate:${params.method}`, () =>

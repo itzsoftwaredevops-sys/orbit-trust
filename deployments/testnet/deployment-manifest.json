@@ -1,0 +1,98 @@
+{
+  "protocol": "ORBIT TRUST",
+  "phase": "Phase 2",
+  "generatedAt": "2026-12-16T07:55:37.417Z",
+  "sourceCommit": "cb211ea726836169c025ae3fcc2d78fedcf8ec28",
+  "network": {
+    "name": "testnet",
+    "passphrase": "Test SDF Network ; September 2015",
+    "rpcUrl": "https://soroban-testnet.stellar.org",
+    "protocolVersion": 30,
+    "nativeXlmSacContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "deployerPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+  "deploymentOrder": [
+    "AgentRegistry",
+    "PolicyManager",
+    "TrustEscrow"
+  ],
+  "contracts": {
+    "agentRegistry": {
+      "contractName": "AgentRegistry",
+      "wasmFile": "agent_registry.wasm",
+      "wasmSha256": "5bad017d205ceb12de1f47ced0af269f966310ddd83519fb7ce8d65998450b80",
+      "deployerPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "adminPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "network": "testnet",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "contractId": "CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "contractExplorerUrl": "https://stellar.expert/explorer/testnet/contract/CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP",
+      "deploymentTxHash": "8c6e124658e746febd76731b4e0c1378d984f3576c9ac4328da102d9bf0d3bc1",
+      "deploymentTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/8c6e124658e746febd76731b4e0c1378d984f3576c9ac4328da102d9bf0d3bc1",
+      "deploymentLedger": 6276796,
+      "deploymentTimestamp": "2026-12-16T07:53:54.000Z",
+      "deploymentVerified": true,
+      "initializationTxHash": "a91a757fa7633ca59c3898f508852eaea3ac5667fb461f0df25ec63b48fe9862",
+      "initializationTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/a91a757fa7633ca59c3898f508852eaea3ac5667fb461f0df25ec63b48fe9862",
+      "initializationLedger": 6276806,
+      "initializationStatus": "SUCCESS",
+      "verifiedVersion": 1
+    },
+    "policyManager": {
+      "contractName": "PolicyManager",
+      "wasmFile": "policy_manager.wasm",
+      "wasmSha256": "94cd80f6acb96d6e53e8cc8f3d574fc7d1ac3fd4c4b5786a638c8595cedc720d",
+      "deployerPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "adminPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "network": "testnet",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "contractId": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "contractExplorerUrl": "https://stellar.expert/explorer/testnet/contract/CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "deploymentTxHash": "553235767757740ff60653387e674d3240d333b1ccb02c19e87cdf42f18f3640",
+      "deploymentTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/553235767757740ff60653387e674d3240d333b1ccb02c19e87cdf42f18f3640",
+      "deploymentLedger": 6276809,
+      "deploymentTimestamp": "2026-12-16T07:54:59.000Z",
+      "deploymentVerified": true,
+      "initializationTxHash": "84005f9c0a145dcad2a775fb33dc82924bf29ee7fd629f85edf71e0cd68d989a",
+      "initializationTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/84005f9c0a145dcad2a775fb33dc82924bf29ee7fd629f85edf71e0cd68d989a",
+      "initializationLedger": 6276810,
+      "initializationStatus": "SUCCESS",
+      "verifiedVersion": 1
+    },
+    "trustEscrow": {
+      "contractName": "TrustEscrow",
+      "wasmFile": "trust_escrow.wasm",
+      "wasmSha256": "0f34057deea3f33333e48262aa44a7e4767e8221f1b1f59f4567cd0351e22315",
+      "deployerPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "adminPublicKey": "GAVNAPBC4KWCUJNINBTD7XGR5XXJYF7Q44X7MPWF3BJVK2KNPZVZIOGD",
+      "network": "testnet",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "contractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "contractExplorerUrl": "https://stellar.expert/explorer/testnet/contract/CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "deploymentTxHash": "d2049c8a8bccd50f1d9f7271dfaf8dd8d27fae286cd53ee025e34c6de91d079d",
+      "deploymentTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/d2049c8a8bccd50f1d9f7271dfaf8dd8d27fae286cd53ee025e34c6de91d079d",
+      "deploymentLedger": 6276814,
+      "deploymentTimestamp": "2026-12-16T07:55:24.000Z",
+      "deploymentVerified": true,
+      "initializationTxHash": "bd708ffabed1d8cfe3ff5879588e39e7ceaafad449c90db8cab68fc22f41166f",
+      "initializationTxExplorerUrl": "https://stellar.expert/explorer/testnet/tx/bd708ffabed1d8cfe3ff5879588e39e7ceaafad449c90db8cab68fc22f41166f",
+      "initializationLedger": 6276815,
+      "initializationStatus": "SUCCESS",
+      "verifiedVersion": 1
+    }
+  },
+  "crossContractConfiguration": {
+    "policyManagerAuthorizedSpender": {
+      "policyManagerContractId": "CBC2XWMXXM4SGH35NDUAM6DO2NEB6KJPSYWJF3HZVINHHXHWWBSMJYR7",
+      "authorizedSpenderContractId": "CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX",
+      "txHash": "30ee9ff6b17c22f44625967aeed7e85a787c0473afb4d5dc8ef244db27b248f0",
+      "ledger": 6276816,
+      "status": "SUCCESS",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/30ee9ff6b17c22f44625967aeed7e85a787c0473afb4d5dc8ef244db27b248f0"
+    }
+  },
+  "deferredContracts": {
+    "ProofVerifier": "Deferred to Phase 5 (scaffold only, not deployed)",
+    "ReputationRegistry": "Deferred to Phase 7 (scaffold only, not deployed)"
+  }
+}
