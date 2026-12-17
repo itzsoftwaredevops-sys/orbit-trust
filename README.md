@@ -4,7 +4,7 @@
 
 **ORBIT TRUST** is decentralized trust, authorization, escrow, cryptographic verification, and agentic payment infrastructure for autonomous AI agents built on **Stellar Testnet (Protocol 30)** and **Soroban (Rust)**.
 
-> **Release Candidate:** `v1.0.0-rc.1` · **Network:** Stellar Testnet (`Protocol 30`) · **Security Assessment:** Phase 9 Verdict `B — CONDITIONALLY PASSED` (internal independent-style verification; not a third-party external audit).
+> **Release Candidate:** `v1.0.0-rc.2` · **Network:** Stellar Testnet (`Protocol 30`) · **Security Assessment:** Phase 9 Verdict `B — CONDITIONALLY PASSED` (internal independent-style verification; not a third-party external audit).
 > **Start Here (Judges):** [Submission Overview](submission/SUBMISSION.md) · [Live Stellar Testnet Evidence](docs/STELLAR_TESTNET_EVIDENCE.md) · [2–3 Min Demo Script](docs/DEMO_SCRIPT.md) · [Security & Trust Model](docs/SECURITY_AND_TRUST_MODEL.md)
 
 ---
