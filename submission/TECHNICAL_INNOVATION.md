@@ -1,0 +1,7 @@
+# ORBIT TRUST — Technical Innovation
+
+1. **On-Chain Financial Authority, Never Backend Trust:** Every spending limit, escrow custody transfer, dispute resolution, and reputation issuer permission is enforced in `#![no_std]` Soroban Rust contracts with checked integer arithmetic and strict `require_auth()`.
+2. **Protocol 30 Native Cryptographic Suite in One Contract (`ProofVerifier`, `13,685 B` WASM):** Combines native on-chain Ed25519, NIST FIPS 204 ML-DSA-44 post-quantum attestations, and real Groth16 BN254 pairing-check spending-limit ZK proofs—without off-chain attestation shortcuts.
+3. **Policy-Gated x402 V2 on Stellar:** Wraps official `@x402/stellar@2.34.0` with pre-signature spending-policy enforcement, self-hosted Testnet fee sponsorship, deterministic SHA-256 replay protection (HTTP `409`), and Soroban RPC-verified immutable receipts.
+4. **Explainable, Sample-Size-Dampened Reputation (`reputation-score-v1`):** Keeps on-chain facts (`ReputationRegistry`) strictly separate from off-chain derived scores (`authoritative: false`), applying sample-size confidence dampening and Anti-Sybil pattern detection without fabricating black-box trust scores.
+5. **Engineering & Security Rigor:** 38 Rust contract tests, 700-case deterministic property-based fuzzing, cross-phase adversarial suites, 0-duplicate 5-contract event indexing, and Phase 9 security verification with transparent residual-risk disclosure.
