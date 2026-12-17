@@ -36,9 +36,9 @@ Source: [deployments/testnet/phase4-demo-evidence.json](../deployments/testnet/p
 
 | Milestone | Transaction Hash | Ledger | Source Artifact |
 | :--- | :--- | :--- | :--- |
-| On-Chain Ed25519 Verification | `0052f51c4fb60f6be4e0a805ef22cc9ff2e22a92a55e8249d35b1bd83431557a` | `6279251` | [proof-verifier-evidence.json](../deployments/testnet/proof-verifier-evidence.json) |
-| On-Chain ML-DSA-44 (NIST FIPS 204) | `48698a7ec6a5f088bb23d8115f63cf4a216a70d8d811e027849048f77e16d520` | `6279253` | [proof-verifier-evidence.json](../deployments/testnet/proof-verifier-evidence.json) |
-| On-Chain Groth16 BN254 ZK Proof | `b806e16ab59f87c9aa022923d13726c8f32d123a6f74383287228540f40f9216` | `6279256` | [proof-verifier-evidence.json](../deployments/testnet/proof-verifier-evidence.json) |
+| On-Chain Ed25519 Verification | `0052f51c50872ba9084225675c2e8000577b5aa33e299e3b3410ca68f4fd6a6e` | `6279249` | [proof-verifier-evidence.json](../deployments/testnet/proof-verifier-evidence.json) |
+| On-Chain ML-DSA-44 (NIST FIPS 204) | `48698a7e4be402be85ab2230b945297d7d7716ca05abc6aebfd1526890b394f0` | `6279251` | [proof-verifier-evidence.json](../deployments/testnet/proof-verifier-evidence.json) |
+| On-Chain Groth16 BN254 ZK Proof | `b806e16a99ca3e7cffa8b7563e2948ab0de05ca84e6e72e7417078a8ae5811ba` | `6279253` | [proof-verifier-evidence.json](../deployments/testnet/proof-verifier-evidence.json) |
 | Live x402 V2 Payment (`0.5 XLM`, `rcpt_32c8d186...`) | `238d97d6a7b75064b3575d4a13d12c8d57d0dc915365dededd141e00c51840aa` | `6279526` | [phase6-payment-evidence.json](../deployments/testnet/phase6-payment-evidence.json) |
 | Reputation Completion Record (`1.0 XLM`) | `e9d6657efd192a7c276fcf1b9fbe5675fd3709e1c1a86b2271e4729d63e6c57d` | `6279977` | [phase7-reputation-evidence.json](../deployments/testnet/phase7-reputation-evidence.json) |
 | Reputation x402 Settlement Record (`0.5 XLM`) | `224dbb7f36b1bd31ee3a7fbcda1ac594e3cafdd8d185de4457c8f5c38f76d0c4` | `6279978` | [phase7-reputation-evidence.json](../deployments/testnet/phase7-reputation-evidence.json) |
