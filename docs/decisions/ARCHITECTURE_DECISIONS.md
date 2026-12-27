@@ -81,3 +81,7 @@
 - **Context:** Phase 8 delivers both a polished Next.js dashboard and a reusable public-quality TypeScript SDK while preserving zero secret leakage into browser bundles and zero duplicate business logic.
 - **Decision:** Introduce `apps/dashboard` on patched `next@15.5.31` (resolving CVE-2025-66478) + `react@19.1.0` + `tailwindcss@4.1.8` using Server Components backed by `@orbit-trust/sdk/server` and `HttpOnly` cookie auth routes, while keeping `apps/web` intact for backward compatibility. Split `@orbit-trust/sdk` into `.`, `./browser`, `./server`, and `./types` exports backed by `@orbit-trust/api-client` with safe GET-only retries, `SettlementUnknownError` timeout handling, and automatic secret redaction.
 - **Rationale:** Guarantees clean separation between browser-safe and server-only runtimes, eliminates known Next.js CVEs, and ensures the Dashboard and SDK read identical authoritative API and Testnet data.
+
+## Phase 14.1 · Public judge access (proposed)
+
+Serve the Next.js dashboard on Vercel and the Fastify API on Render with a separate Neon database limited to approved Testnet columns. Only network health and protocol data use the current Stellar RPC. An explicit allowlist blocks other routes, including the paid GET handler. The database role reads a fixed snapshot and holds no write privileges. Updates require a new review. The deployment must leave signing keys, operators, sessions, migrations and event ingestion off the public services.

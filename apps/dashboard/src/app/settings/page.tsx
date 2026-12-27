@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
   const orbit = getServerOrbitClient();
+  const judge = process.env.VERCEL === '1' || process.env.ORBIT_JUDGE_MODE === '1';
   const netRes = await safeQuery(() => orbit.network.getInfo(), null);
 
   return (
@@ -34,7 +35,7 @@ export default async function SettingsPage() {
             <div className="flex justify-between">
               <dt className="text-slate-400">Protocol Version</dt>
               <dd className="font-mono text-slate-200">
-                {netRes.data ? `Protocol ${netRes.data.protocolVersion}` : 'Protocol 30'}
+                {netRes.data ? `Protocol ${netRes.data.protocolVersion}` : 'Unavailable'}
               </dd>
             </div>
             <div className="flex justify-between">
@@ -48,7 +49,7 @@ export default async function SettingsPage() {
 
         <Card title="Custody & Session Security">
           <ul className="space-y-2 text-xs text-slate-300">
-            <li>• Dashboard sessions use HttpOnly, SameSite=Lax cookies — zero localStorage tokens.</li>
+            <li>{judge ? '• Sign-in and transaction submission are disabled for this demo.' : '• Dashboard sessions use HttpOnly, SameSite=Lax cookies — zero localStorage tokens.'}</li>
             <li>• No Stellar secret keys or facilitator credentials are exposed in browser bundles.</li>
             <li>• On-chain financial authority resides exclusively in deployed Soroban contracts.</li>
           </ul>

@@ -3,6 +3,9 @@ import { NextResponse } from 'next/server';
 import { createOrbitTrustFromEnv } from '@orbit-trust/sdk/server';
 
 export async function POST() {
+  if (process.env.VERCEL === '1' || process.env.ORBIT_JUDGE_MODE === '1') {
+    return NextResponse.json({ ok: false, error: { code: 'JUDGE_READ_ONLY' } }, { status: 404 });
+  }
   const cookieStore = await cookies();
   const token = cookieStore.get('orbit_session')?.value;
 

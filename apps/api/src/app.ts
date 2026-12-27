@@ -1,3 +1,4 @@
+import { allowJudgeRead } from './judge.js';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -84,6 +85,16 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     logger: false,
     bodyLimit: 256 * 1024, // 256 KB request size limit
   });
+
+  if (process.env.ORBIT_JUDGE_MODE === '1' || process.env.RENDER === 'true') {
+    if (config.payment.facilitatorSecretKey) throw new Error('Remove the facilitator key in judge mode');
+    app.addHook('onRequest', async (request, reply) => {
+      if (!allowJudgeRead(request.method, request.url)) {
+        return reply.code(404).send({ ok: false, error: { code: 'JUDGE_READ_ONLY' } });
+      }
+      return;
+    });
+  }
 
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, { origin: config.corsOrigin, credentials: true });

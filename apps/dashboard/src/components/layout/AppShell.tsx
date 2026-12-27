@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+const judge = process.env.VERCEL === '1' || process.env.ORBIT_JUDGE_MODE === '1';
 const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/agents', label: 'Agents', icon: Bot },
@@ -44,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => !judge || item.href !== '/login').map((item) => {
             const Icon = item.icon;
             return (
               <Link
@@ -61,14 +62,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="border-t border-slate-800 p-4 text-xs text-slate-400">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-            <span className="font-medium text-slate-200">Stellar Testnet · P30</span>
+            <span className="font-medium text-slate-200">{judge ? 'Stellar Testnet' : 'Stellar Testnet · P30'}</span>
           </div>
           <div className="mt-1 font-mono text-[11px] text-slate-500">v0.8.0-rc.1</div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-800 bg-[#0a101f]/90 px-4 py-3 lg:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0a101f]/90 px-4 py-3 lg:px-8">
           <div className="flex items-center gap-3 lg:hidden">
             <Link href="/" className="text-sm font-bold tracking-widest text-sky-400">
               ORBIT TRUST
@@ -82,12 +83,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Stellar Testnet Only
             </span>
             <span className="rounded-full border border-indigo-800/80 bg-indigo-950/60 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
-              5 Live Contracts
+              {judge ? 'Read-only demo' : '5 Live Contracts'}
             </span>
           </div>
         </header>
+        {judge && (
+          <nav aria-label="Demo pages" className="flex flex-wrap gap-2 border-b border-slate-800 px-4 py-3 lg:hidden">
+            {NAV_ITEMS.filter((item) => item.href !== '/login').map((item) => (
+              <Link key={item.href} href={item.href} prefetch={false}
+                className="rounded-md bg-slate-900 px-3 py-2 text-xs text-sky-200">
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+          {judge && (
+            <aside className="mb-5 rounded-lg border border-cyan-800 bg-cyan-950/40 px-4 py-3 text-sm text-cyan-100">
+              Read-only Stellar Testnet demo · Activity comes from a saved snapshot. Network status is queried separately.
+            </aside>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

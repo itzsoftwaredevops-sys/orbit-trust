@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: orbit-trust-judge-api
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build --workspace=@orbit-trust/api && node --test scripts/judge/*.test.mjs
+    startCommand: node scripts/judge/start.mjs
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: API_CORS_ORIGIN
+        value: https://orbit-trust.xyz
+      - key: STELLAR_NETWORK
+        value: testnet
+      - key: STELLAR_RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: ORBIT_JUDGE_MODE
+        value: "1"
+      - key: RATE_LIMIT_MAX
+        value: "600"

@@ -28,3 +28,7 @@ _Last updated: Phase 10 Closure (2026-12-17) — Release Candidate `v1.0.0-rc.1`
 | ENV-002 | Resolved | Installed `stellar` CLI was `28.1.0` (`stellar-xdr 28.0.0`) while `soroban-sdk 30.0.0` requires `stellar-cli 30.0.0+` (`stellar contract build`). | **Resolved 2026-12-16:** Upgraded local `stellar` CLI to official `30.0.1` (`stellar-xdr 30.0.0`), updated `package.json` (`build:contracts`) and `.github/workflows/ci.yml`, and verified all 5 `.wasm` artifacts compile cleanly. |
 | ENV-003 | Resolved | Visual Studio 18 Community lacked MSVC C++ build tools (`link.exe`). | **Resolved 2026-12-16:** MSVC `14.52.37025` (`link.exe`, `cl.exe`) installed and verified; `cargo test`, `cargo clippy`, and `cargo fmt` now pass on `stable-x86_64-pc-windows-msvc`. |
 | ENV-004 | Medium (Operational) | Local `C:` drive had `~0.54 GB` free space during Phase 0 (`cargo install` from source hit OS error 112). | Free several GB of disk space before Phase 1–8 (`target/` growth, Next.js `node_modules`, and PostgreSQL data). |
+
+## Phase 14.1 · Judge deployment preparation
+
+Prepared a Testnet-only dashboard and a restricted API for the proposed orbit-trust.xyz deployment. Historical data requires a reviewed local PostgreSQL export. The GitHub evidence baseline records 47 events and three confirmed reputation records. The public application, DNS and TLS still require independent verification. No contract changes are proposed.

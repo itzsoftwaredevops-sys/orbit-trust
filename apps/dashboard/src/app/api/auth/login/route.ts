@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { createOrbitTrustFromEnv } from '@orbit-trust/sdk/server';
 
 export async function POST(request: Request) {
+  if (process.env.VERCEL === '1' || process.env.ORBIT_JUDGE_MODE === '1') {
+    return NextResponse.json({ ok: false, error: { code: 'JUDGE_READ_ONLY' } }, { status: 404 });
+  }
   try {
     const body = (await request.json()) as { email?: string; password?: string };
     if (!body.email || !body.password) {

@@ -1,6 +1,11 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return process.env.VERCEL === '1' || process.env.ORBIT_JUDGE_MODE === '1'
+      ? [{ source: '/login', destination: '/', permanent: false }]
+      : [];
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@orbit-trust/sdk', '@orbit-trust/api-client', '@orbit-trust/shared'],
