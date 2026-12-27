@@ -1,4 +1,4 @@
-import { allowJudgeRead } from './judge.js';
+import { allowJudgeRead, JUDGE_PUBLIC_COLUMNS, sanitizePhase4EvidenceForJudge } from './judge.js';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -70,14 +70,19 @@ export interface BuiltApi {
 export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promise<BuiltApi> {
   const baseConfig = loadApiConfig();
   const config: ApiConfig = { ...baseConfig, ...configOverrides };
+  const judgeMode = process.env.ORBIT_JUDGE_MODE === '1' || process.env.RENDER === 'true';
+  if (judgeMode && config.payment.facilitatorSecretKey?.trim()) {
+    throw new Error('Remove the facilitator key in judge mode');
+  }
   const pool = new Pool({ connectionString: config.databaseUrl, max: 15 });
   const stellar = new OrbitStellarClient({
     rpcUrl: config.stellarRpcUrl,
     networkPassphrase: config.stellarNetworkPassphrase,
   });
-  const facilitator = config.payment.facilitatorSecretKey
-    ? new OrbitStellarX402Facilitator(config.payment.facilitatorSecretKey, config.stellarRpcUrl)
-    : null;
+  const facilitator =
+    !judgeMode && config.payment.facilitatorSecretKey
+      ? new OrbitStellarX402Facilitator(config.payment.facilitatorSecretKey, config.stellarRpcUrl)
+      : null;
   const mppAdapter = new MppProtocolAdapter();
   const inFlightPaymentPayloads = new Set<string>();
 
@@ -86,8 +91,7 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     bodyLimit: 256 * 1024, // 256 KB request size limit
   });
 
-  if (process.env.ORBIT_JUDGE_MODE === '1' || process.env.RENDER === 'true') {
-    if (config.payment.facilitatorSecretKey) throw new Error('Remove the facilitator key in judge mode');
+  if (judgeMode) {
     app.addHook('onRequest', async (request, reply) => {
       if (!allowJudgeRead(request.method, request.url)) {
         return reply.code(404).send({ ok: false, error: { code: 'JUDGE_READ_ONLY' } });
@@ -466,16 +470,17 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     const query = PaginationSchema.extend({
       status: z.enum(['ACTIVE', 'SUSPENDED', 'REVOKED']).optional(),
     }).parse(request.query);
+    const cols = judgeMode ? JUDGE_PUBLIC_COLUMNS.agents : '*';
 
     const rows = query.status
       ? (
           await pool.query(
-            `SELECT * FROM agents WHERE status = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+            `SELECT ${cols} FROM agents WHERE status = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
             [query.status, query.limit, query.offset]
           )
         ).rows
       : (
-          await pool.query(`SELECT * FROM agents ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [
+          await pool.query(`SELECT ${cols} FROM agents ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [
             query.limit,
             query.offset,
           ])
@@ -615,7 +620,8 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
 
   app.get('/api/v1/agents/:id/policies', async (request) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    const rows = (await pool.query('SELECT * FROM policies WHERE agent_id = $1 ORDER BY created_at DESC', [id])).rows;
+    const cols = judgeMode ? JUDGE_PUBLIC_COLUMNS.policies : '*';
+    const rows = (await pool.query(`SELECT ${cols} FROM policies WHERE agent_id = $1 ORDER BY created_at DESC`, [id])).rows;
     return { ok: true, data: rows };
   });
 
@@ -811,15 +817,16 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     const query = PaginationSchema.extend({
       state: z.string().optional(),
     }).parse(request.query);
+    const cols = judgeMode ? JUDGE_PUBLIC_COLUMNS.agreements : '*';
     const rows = query.state
       ? (
           await pool.query(
-            'SELECT * FROM agreements WHERE state = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3',
+            `SELECT ${cols} FROM agreements WHERE state = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
             [query.state, query.limit, query.offset]
           )
         ).rows
       : (
-          await pool.query('SELECT * FROM agreements ORDER BY created_at DESC LIMIT $1 OFFSET $2', [
+          await pool.query(`SELECT ${cols} FROM agreements ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [
             query.limit,
             query.offset,
           ])
@@ -941,8 +948,9 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
 
   app.get('/api/v1/transactions', async (request) => {
     const query = PaginationSchema.parse(request.query);
+    const cols = judgeMode ? JUDGE_PUBLIC_COLUMNS.transactions : '*';
     const rows = (
-      await pool.query('SELECT * FROM transactions ORDER BY created_at DESC LIMIT $1 OFFSET $2', [
+      await pool.query(`SELECT ${cols} FROM transactions ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [
         query.limit,
         query.offset,
       ])
@@ -987,9 +995,10 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     values.push(query.limit, query.offset);
 
+    const cols = judgeMode ? JUDGE_PUBLIC_COLUMNS.contract_events : '*';
     const rows = (
       await pool.query(
-        `SELECT * FROM contract_events ${whereClause}
+        `SELECT ${cols} FROM contract_events ${whereClause}
          ORDER BY ledger_sequence DESC, indexed_at DESC
          LIMIT $${values.length - 1} OFFSET $${values.length}`,
         values
@@ -1039,7 +1048,12 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
     ];
     for (const p of candidates) {
       if (existsSync(p)) {
-        return { ok: true, available: true, data: JSON.parse(readFileSync(p, 'utf8')) };
+        const parsed = JSON.parse(readFileSync(p, 'utf8')) as Record<string, unknown>;
+        return {
+          ok: true,
+          available: true,
+          data: judgeMode ? sanitizePhase4EvidenceForJudge(parsed) : parsed,
+        };
       }
     }
     return { ok: true, available: false, data: null };
@@ -1404,9 +1418,10 @@ export async function buildApp(configOverrides: Partial<ApiConfig> = {}): Promis
 
   app.get('/api/v1/payments/receipts', async (request) => {
     const query = PaginationSchema.parse(request.query);
+    const cols = judgeMode ? JUDGE_PUBLIC_COLUMNS.payment_receipts : '*';
     const rows = (
       await pool.query(
-        'SELECT * FROM payment_receipts ORDER BY confirmed_at DESC LIMIT $1 OFFSET $2',
+        `SELECT ${cols} FROM payment_receipts ORDER BY confirmed_at DESC LIMIT $1 OFFSET $2`,
         [query.limit, query.offset]
       )
     ).rows;

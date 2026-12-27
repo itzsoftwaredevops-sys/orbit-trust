@@ -80,6 +80,10 @@ export class OrbitTrust {
     getDemoEvidence: () => Promise<Record<string, unknown> | null>;
   };
 
+  public readonly agentRuntime: {
+    getDemoEvidence: () => Promise<Record<string, unknown> | null>;
+  };
+
   public readonly receipts: {
     list: (params?: PaginationParams) => Promise<Record<string, unknown>[]>;
     get: (receiptId: string) => Promise<Record<string, unknown>>;
@@ -262,6 +266,11 @@ export class OrbitTrust {
         (await this.http.request<Record<string, unknown>[]>('/payments/intents', { query: { ...params } })).data,
       getDemoEvidence: async () =>
         (await this.http.request<Record<string, unknown> | null>('/payments/demo-evidence')).data,
+    };
+
+    this.agentRuntime = {
+      getDemoEvidence: async () =>
+        (await this.http.request<Record<string, unknown> | null>('/agent-runtime/demo-evidence')).data,
     };
 
     this.receipts = {

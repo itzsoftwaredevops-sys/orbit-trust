@@ -32,3 +32,7 @@ _Last updated: Phase 10 Closure (2026-12-17) — Release Candidate `v1.0.0-rc.1`
 ## Phase 14.1 · Judge deployment preparation
 
 Prepared a Testnet-only dashboard and a restricted API for the proposed orbit-trust.xyz deployment. Historical data requires a reviewed local PostgreSQL export. The GitHub evidence baseline records 47 events and three confirmed reputation records. The public application, DNS and TLS still require independent verification. No contract changes are proposed.
+
+## Phase 14.2.1 · Evidence separation and pre-deployment hardening
+
+Hardened judge-mode startup (facilitator secret guard before Pool/Facilitator construction), replaced judge-mode `SELECT *` queries with explicit `JUDGE_PUBLIC_COLUMNS`, added sanitized `GET /api/v1/agent-runtime/demo-evidence`, added bounded safe GET-only cold-start retries with `ApiRecoveryNotice` and `—` fallbacks, and updated all 9 dashboard routes to distinguish verified historical Testnet evidence (`2026-12-16`), historical API development records, `AWAITING_SIGNATURE` intents, and live RPC health. Verified against the original snapshot schema (`f2b01ec7...`, unchanged) with `10/10` judge tests, `4/4` SDK tests, full-DB & isolated-schema injection audits, `smoke.mjs`, and live degraded/recovery testing. Interactive Chrome screenshots remain pending (Chrome remote debugging unavailable on host). Cloud provisioning, DNS, and public deployment remain pending approval.

@@ -1,5 +1,6 @@
 import React from 'react';
-import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -25,18 +26,25 @@ export default async function PaymentsPage() {
     replayProtection?: { rejected: boolean; status: number; errorCode: string };
   } | null;
 
+  const failedSections: string[] = [];
+  if (demoRes.error) failedSections.push('x402 settlement evidence');
+  if (receiptsRes.error) failedSections.push('payment receipts');
+  if (mppRes.error) failedSections.push('MPP capabilities');
+
   return (
     <div>
       <PageHeader
         title="Agentic Payments — x402 V2 & MPP"
-        subtitle="HTTP 402 Payment Required flows, policy-gated Soroban auth signing via @x402/stellar@2.34.0, and RPC-verified receipts."
-        badge="x402 V2 Live · Stellar Testnet"
+        subtitle="Verified historical HTTP 402 settlement via @x402/stellar@2.34.0 on Stellar Testnet, immutable receipts, and honest MPP adapter status."
+        badge="x402 V2 · Historical Testnet"
       />
+
+      {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card
-          title="Flagship Live Testnet x402 V2 Settlement"
-          description="ResearchBot → DataAgent (0.5 XLM via Testnet XLM SAC)"
+          title="Verified Historical Stellar Testnet x402 V2 Settlement (2026-12-16)"
+          description="ResearchBot → DataAgent (0.5 XLM via Testnet XLM SAC). Historical links may be affected by future Testnet resets."
         >
           {demo?.receipt ? (
             <dl className="space-y-2 text-xs">
@@ -51,7 +59,7 @@ export default async function PaymentsPage() {
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-400">Amount</dt>
                 <dd className="font-mono text-emerald-300">
-                  {Number(demo.receipt.amount) / 1e7} XLM ({demo.receipt.amount} stroops)
+                  {formatXlm(demo.receipt.amount)} ({demo.receipt.amount} stroops)
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
@@ -77,8 +85,8 @@ export default async function PaymentsPage() {
             </dl>
           ) : (
             <EmptyState
-              title="No x402 demo evidence loaded"
-              description="Run node scripts/run-phase6-x402-demo.mjs to record a live Testnet payment."
+              title="Historical x402 evidence unavailable"
+              description="Retry once the read-only ORBIT TRUST API responds."
             />
           )}
         </Card>
@@ -104,21 +112,26 @@ export default async function PaymentsPage() {
           ) : (
             <EmptyState
               title="MPP capabilities unavailable"
-              description="Ensure the ORBIT TRUST API is running."
+              description="Retry once the read-only ORBIT TRUST API responds."
             />
           )}
         </Card>
       </div>
 
       <Card
-        title={`Persisted Immutable Payment Receipts (${receiptsRes.data.length})`}
-        description="Every receipt is issued only after independent Soroban RPC transaction confirmation."
+        title={`Persisted Immutable Payment Receipts (${receiptsRes.error ? '—' : receiptsRes.data.length})`}
+        description="Every receipt is persisted only after independent Soroban RPC transaction confirmation (saved snapshot dated 2026-12-16)."
         className="mt-6"
       >
-        {receiptsRes.data.length === 0 ? (
+        {receiptsRes.error ? (
+          <EmptyState
+            title="Persisted payment receipts unavailable"
+            description="Retry once the read-only ORBIT TRUST API responds."
+          />
+        ) : receiptsRes.data.length === 0 ? (
           <EmptyState
             title="No persisted payment receipts"
-            description="Complete an x402 V2 payment to generate an immutable RPC-verified receipt."
+            description="No RPC-confirmed x402 receipts exist in this snapshot."
           />
         ) : (
           <div className="overflow-x-auto">

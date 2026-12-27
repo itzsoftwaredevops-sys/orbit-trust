@@ -1,37 +1,65 @@
 import React from 'react';
-import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
 
+type Phase4Policy = {
+  policyIdHex?: string;
+  maxPerTxStroops?: string;
+  maxCumulativeStroops?: string;
+  createTxHash?: string;
+  authorizeSpendTxHash?: string;
+  recordSpendTxHash?: string;
+};
+
 export default async function PoliciesPage() {
   const orbit = getServerOrbitClient();
-  const [agentsRes, contractsRes] = await Promise.all([
+  const [agentsRes, contractsRes, phase4Res] = await Promise.all([
     safeQuery(() => orbit.agents.list({ limit: 20 }), []),
     safeQuery(() => orbit.network.getContracts(), null),
+    safeQuery(() => orbit.agentRuntime.getDemoEvidence(), null),
   ]);
 
-  const policyLists = await Promise.all(
-    agentsRes.data.slice(0, 10).map((a) =>
-      safeQuery(() => orbit.policies.listForAgent(String(a.id)), [])
-    )
-  );
+  const policyLists = agentsRes.error
+    ? []
+    : await Promise.all(
+        agentsRes.data.slice(0, 10).map((a) =>
+          safeQuery(() => orbit.policies.listForAgent(String(a.id)), [])
+        )
+      );
+  const policiesErrored = policyLists.some((r) => Boolean(r.error));
   const allPolicies = policyLists.flatMap((r) => r.data);
+
+  const phase4 = phase4Res.data as {
+    policy?: Phase4Policy;
+    contracts?: { xlmSac?: string };
+    steps?: Array<{ step?: string; ledger?: number; txHash?: string }>;
+  } | null;
+
+  const stepLedger = (name: string) => phase4?.steps?.find((s) => s.step === name)?.ledger ?? '—';
+
+  const failedSections: string[] = [];
+  if (phase4Res.error) failedSections.push('verified on-chain policy evidence');
+  if (agentsRes.error || policiesErrored) failedSections.push('historical API policy records');
 
   return (
     <div>
       <PageHeader
         title="Spending Policies"
-        subtitle="Programmable per-transaction caps, cumulative quotas, asset allowlists, and counterparty restrictions."
+        subtitle="Programmable per-transaction caps, cumulative quotas, and asset allowlists enforced on-chain by PolicyManager."
         badge="PolicyManager Authoritative"
       />
+
+      {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
 
       {contractsRes.data ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0d1424] px-4 py-3 text-xs text-slate-300">
           <span>
             Final financial spending authorization is enforced on-chain by{' '}
-            <strong className="text-slate-100">PolicyManager</strong>. API values are an operational
-            index.
+            <strong className="text-slate-100">PolicyManager</strong>. API values below are a
+            historical snapshot index.
           </span>
           <StellarExplorerLink
             type="contract"
@@ -40,11 +68,84 @@ export default async function PoliciesPage() {
         </div>
       ) : null}
 
-      <Card title={`Configured Spending Policies (${allPolicies.length})`}>
-        {allPolicies.length === 0 ? (
+      <Card
+        title="Verified On-Chain Spending Policy — Historical Testnet (2026-12-16)"
+        description="ResearchBot buyer policy enforced on PolicyManager during the Phase 4 autonomous escrow demonstration."
+      >
+        {phase4?.policy?.policyIdHex ? (
+          <div className="grid gap-4 text-xs md:grid-cols-2">
+            <dl className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/50 p-3.5">
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-400">Policy ID</dt>
+                <dd className="font-mono text-sky-300">
+                  {phase4.policy.policyIdHex.slice(0, 16)}...
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-400">Max / Transaction</dt>
+                <dd className="font-mono text-emerald-300">
+                  {formatXlm(phase4.policy.maxPerTxStroops)} ({phase4.policy.maxPerTxStroops} stroops)
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-400">Max Cumulative Quota</dt>
+                <dd className="font-mono text-slate-200">
+                  {formatXlm(phase4.policy.maxCumulativeStroops)} ({phase4.policy.maxCumulativeStroops} stroops)
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-400">Allowed Asset (XLM SAC)</dt>
+                <dd className="font-mono text-slate-300">
+                  {phase4.contracts?.xlmSac ? `${phase4.contracts.xlmSac.slice(0, 12)}...` : '—'}
+                </dd>
+              </div>
+            </dl>
+            <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/50 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">create_policy (Ledger {stepLedger('create_buyer_policy')})</span>
+                {phase4.policy.createTxHash ? (
+                  <StellarExplorerLink type="tx" value={phase4.policy.createTxHash} />
+                ) : null}
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">authorize_spend (Ledger {stepLedger('authorize_policy_spend')})</span>
+                {phase4.policy.authorizeSpendTxHash ? (
+                  <StellarExplorerLink type="tx" value={phase4.policy.authorizeSpendTxHash} />
+                ) : null}
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">record_spend (Ledger {stepLedger('record_policy_spend')})</span>
+                {phase4.policy.recordSpendTxHash ? (
+                  <StellarExplorerLink type="tx" value={phase4.policy.recordSpendTxHash} />
+                ) : null}
+              </div>
+              <div className="pt-1">
+                <Badge tone="success">Verified Historical On-Chain Enforcement</Badge>
+              </div>
+            </div>
+          </div>
+        ) : (
           <EmptyState
-            title="No policies stored in API index"
-            description="Create a policy via POST /api/v1/agents/:id/policies or via @orbit-trust/sdk."
+            title="Verified policy evidence unavailable"
+            description="Retry once the read-only ORBIT TRUST API responds."
+          />
+        )}
+      </Card>
+
+      <Card
+        title={`Historical API Development Policy Records (${agentsRes.error || policiesErrored ? '—' : allPolicies.length})`}
+        description="Operational policy records from the saved development snapshot (showing first 10 API agent records). Not confirmed on-chain unless matched above."
+        className="mt-6"
+      >
+        {agentsRes.error || policiesErrored ? (
+          <EmptyState
+            title="Snapshot policy records unavailable"
+            description="Retry once the read-only ORBIT TRUST API responds."
+          />
+        ) : allPolicies.length === 0 ? (
+          <EmptyState
+            title="No policies stored in snapshot index"
+            description="No development policy records matched the first 10 agents."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -52,7 +153,7 @@ export default async function PoliciesPage() {
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
                   <th className="py-2 pr-3 font-medium">Policy ID</th>
-                  <th className="py-2 pr-3 font-medium">Status</th>
+                  <th className="py-2 pr-3 font-medium">API Status</th>
                   <th className="py-2 pr-3 font-medium">Max / Tx (stroops)</th>
                   <th className="py-2 pr-3 font-medium">Max Cumulative</th>
                   <th className="py-2 pr-3 font-medium">Allowed Asset</th>
@@ -66,15 +167,15 @@ export default async function PoliciesPage() {
                       {String(p.policy_id_hex ?? '').slice(0, 14)}...
                     </td>
                     <td className="py-2.5 pr-3">
-                      <Badge tone={p.status === 'ACTIVE' ? 'success' : 'danger'}>
+                      <Badge tone={p.status === 'ACTIVE' ? 'neutral' : 'danger'}>
                         {String(p.status ?? 'UNKNOWN')}
                       </Badge>
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-slate-200">
-                      {String(p.max_per_tx ?? '0')}
+                      {String(p.max_per_tx ?? '—')}
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-slate-200">
-                      {String(p.max_cumulative ?? '0')}
+                      {String(p.max_cumulative ?? '—')}
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-slate-400">
                       {String(p.allowed_asset ?? '').slice(0, 12)}...

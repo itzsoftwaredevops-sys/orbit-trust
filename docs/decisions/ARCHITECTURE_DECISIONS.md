@@ -85,3 +85,7 @@
 ## Phase 14.1 · Public judge access (proposed)
 
 Serve the Next.js dashboard on Vercel and the Fastify API on Render with a separate Neon database limited to approved Testnet columns. Only network health and protocol data use the current Stellar RPC. An explicit allowlist blocks other routes, including the paid GET handler. The database role reads a fixed snapshot and holds no write privileges. Updates require a new review. The deployment must leave signing keys, operators, sessions, migrations and event ingestion off the public services.
+
+## Phase 14.2.1 · Evidence separation, public projections and cold-start resilience
+
+Keep the original verified 9-table snapshot unchanged (`f2b01ec7...`) without adding synthetic rows to PostgreSQL. Expose sanitized historical Phase 4 evidence via `GET /api/v1/agent-runtime/demo-evidence` (stripping `local://` URIs, metadata URIs, and raw envelopes) so the judge dashboard clearly separates verified historical Testnet activity (`2026-12-16`), historical API development records, pending `AWAITING_SIGNATURE` intents, and live Stellar Testnet RPC health. Enforce `JUDGE_PUBLIC_COLUMNS` on every judge-permitted SQL read (zero `SELECT *` in judge mode), reject any facilitator secret key (valid or malformed) before constructing `pg.Pool` or `OrbitStellarX402Facilitator`, and apply bounded safe GET-only cold-start retries with explicit `—` fallbacks and a manual `Retry now` UI (zero background keep-alive traffic, zero mutation retries).

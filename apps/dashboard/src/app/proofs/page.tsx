@@ -1,5 +1,6 @@
 import React from 'react';
 import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -25,23 +26,30 @@ export default async function ProofsPage() {
     ? (capRes.data.algorithms as Array<Record<string, unknown>>)
     : [];
 
+  const failedSections: string[] = [];
+  if (evRes.error) failedSections.push('ProofVerifier evidence');
+  if (capRes.error) failedSections.push('cryptographic capabilities');
+
   return (
     <div>
       <PageHeader
         title="Cryptographic Proof Explorer"
         subtitle="Protocol 30 native on-chain Ed25519, NIST FIPS 204 ML-DSA-44, and Groth16 BN254 pairing verification."
-        badge="ProofVerifier On-Chain"
+        badge="ProofVerifier · Historical On-Chain"
       />
+
+      {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
 
       <div className="mb-6 rounded-xl border border-slate-800 bg-[#0d1424] px-4 py-3 text-xs text-slate-300">
         <strong className="text-slate-100">Cryptographic Scope Disclosure:</strong> Signature and
         zero-knowledge proof verification proves the exact mathematical or key-possession property
         tested; it does not independently prove real-world factual truth of off-chain statements.
+        Historical Testnet transaction links (2026-12-16) may be affected by future SDF Testnet resets.
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card
-          title="Live On-Chain ProofVerifier Records (Stellar Testnet)"
+          title="Verified Historical On-Chain ProofVerifier Records (2026-12-16)"
           description="Executed directly via Soroban Protocol 30 cryptographic host functions."
         >
           {evidence?.contractId ? (
@@ -95,29 +103,36 @@ export default async function ProofsPage() {
             </div>
           ) : (
             <EmptyState
-              title="No ProofVerifier evidence loaded"
-              description="Ensure the ORBIT TRUST API is running."
+              title="ProofVerifier evidence unavailable"
+              description="Retry once the read-only ORBIT TRUST API responds."
             />
           )}
         </Card>
 
         <Card title="Supported Cryptographic Primitives">
-          <div className="space-y-2.5">
-            {algorithms.map((alg, i) => (
-              <div
-                key={String(alg.id ?? i)}
-                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2.5 text-xs"
-              >
-                <div>
-                  <div className="font-medium text-slate-100">{String(alg.id)}</div>
-                  <div className="font-mono text-[11px] text-slate-400">
-                    {String(alg.hostFunction ?? '')}
+          {capRes.error || algorithms.length === 0 ? (
+            <EmptyState
+              title="Cryptographic capabilities unavailable"
+              description="Retry once the read-only ORBIT TRUST API responds."
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {algorithms.map((alg, i) => (
+                <div
+                  key={String(alg.id ?? i)}
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2.5 text-xs"
+                >
+                  <div>
+                    <div className="font-medium text-slate-100">{String(alg.id)}</div>
+                    <div className="font-mono text-[11px] text-slate-400">
+                      {String(alg.hostFunction ?? '')}
+                    </div>
                   </div>
+                  <Badge tone="success">{String(alg.status ?? 'AVAILABLE')}</Badge>
                 </div>
-                <Badge tone="success">{String(alg.status ?? 'AVAILABLE')}</Badge>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </Card>
       </div>
     </div>

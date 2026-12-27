@@ -20,6 +20,7 @@ export interface OrbitHttpClientConfig {
   accessToken?: string;
   timeoutMs?: number;
   maxRetries?: number;
+  retryDelayMs?: number;
   fetchImpl?: typeof fetch;
   logger?: OrbitLogger;
 }
@@ -52,6 +53,7 @@ export class OrbitHttpClient {
   private accessToken?: string;
   private readonly timeoutMs: number;
   private readonly maxRetries: number;
+  private readonly retryDelayMs: number;
   private readonly fetchImpl: typeof fetch;
   private readonly logger?: OrbitLogger;
 
@@ -73,6 +75,7 @@ export class OrbitHttpClient {
     this.accessToken = config.accessToken;
     this.timeoutMs = config.timeoutMs ?? 15_000;
     this.maxRetries = Math.min(3, Math.max(0, config.maxRetries ?? 2));
+    this.retryDelayMs = Math.min(5_000, Math.max(0, config.retryDelayMs ?? 200));
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.logger = config.logger;
   }
@@ -134,7 +137,7 @@ export class OrbitHttpClient {
         try {
           json = (await res.json()) as ApiEnvelope<T>;
         } catch (parseErr) {
-          throw new NetworkError({
+          const parseNetErr = new NetworkError({
             code: 'INVALID_JSON_RESPONSE',
             message: `Expected JSON response from ${method} ${path} (HTTP ${res.status})`,
             status: res.status,
@@ -142,6 +145,12 @@ export class OrbitHttpClient {
             retryable: canRetry,
             cause: parseErr,
           });
+          if (canRetry && attempt < maxAttempts) {
+            lastError = parseNetErr;
+            await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
+            continue;
+          }
+          throw parseNetErr;
         }
 
         if (!res.ok || json.ok === false) {
@@ -154,7 +163,7 @@ export class OrbitHttpClient {
           });
           if (mapped.retryable && canRetry && attempt < maxAttempts) {
             lastError = mapped;
-            await new Promise((r) => setTimeout(r, 200 * attempt));
+            await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
             continue;
           }
           throw mapped;
@@ -178,7 +187,7 @@ export class OrbitHttpClient {
           });
           if (canRetry && attempt < maxAttempts) {
             lastError = timeoutErr;
-            await new Promise((r) => setTimeout(r, 200 * attempt));
+            await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
             continue;
           }
           throw timeoutErr;
@@ -194,7 +203,7 @@ export class OrbitHttpClient {
         });
         if (canRetry && attempt < maxAttempts) {
           lastError = netErr;
-          await new Promise((r) => setTimeout(r, 200 * attempt));
+          await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
           continue;
         }
         throw netErr;

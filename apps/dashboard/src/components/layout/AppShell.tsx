@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
             <span className="font-medium text-slate-200">{judge ? 'Stellar Testnet' : 'Stellar Testnet · P30'}</span>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-500">v0.8.0-rc.1</div>
+          <div className="mt-1 font-mono text-[11px] text-slate-500">v1.0.0-rc.2 · Testnet</div>
         </div>
       </aside>
 
@@ -101,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
           {judge && (
             <aside className="mb-5 rounded-lg border border-cyan-800 bg-cyan-950/40 px-4 py-3 text-sm text-cyan-100">
-              Read-only Stellar Testnet demo · Activity comes from a saved snapshot. Network status is queried separately.
+              Read-only Stellar Testnet demo · Historical on-chain evidence and the saved snapshot are dated 2026-12-16; live RPC health is queried separately. Historical Testnet links may be affected by future SDF Testnet resets.
             </aside>
           )}
           {children}

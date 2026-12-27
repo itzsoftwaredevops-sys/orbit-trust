@@ -1,5 +1,6 @@
 import React from 'react';
 import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -7,26 +8,37 @@ export const dynamic = 'force-dynamic';
 export default async function TransactionsPage() {
   const orbit = getServerOrbitClient();
   const [eventsRes, txRes] = await Promise.all([
-    safeQuery(() => orbit.transactions.getEvents({ limit: 40 }), []),
-    safeQuery(() => orbit.transactions.list({ limit: 30 }), []),
+    safeQuery(() => orbit.transactions.getEvents({ limit: 50 }), []),
+    safeQuery(() => orbit.transactions.list({ limit: 50 }), []),
   ]);
+
+  const failedSections: string[] = [];
+  if (eventsRes.error) failedSections.push('indexed contract events');
+  if (txRes.error) failedSections.push('pending transaction intents');
 
   return (
     <div>
       <PageHeader
         title="Testnet Transaction & Event Explorer"
-        subtitle="Authoritative Stellar Testnet contract events and API transaction records with verified Stellar Expert links."
-        badge={`${eventsRes.data.length} Events Loaded`}
+        subtitle="Verified historical Soroban contract events separated strictly from unsigned AWAITING_SIGNATURE API transaction intents."
+        badge={eventsRes.error ? 'Events Unavailable' : `${eventsRes.data.length} Historical Events`}
       />
 
+      {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
       <Card
-        title="Indexed Soroban Contract Events"
-        description="Links are generated strictly for validated 64-hex Stellar Testnet transaction hashes."
+        title="Verified Historical Soroban Contract Events (2026-12-16)"
+        description="On-chain events indexed from Stellar Testnet. Historical Stellar Expert links may be affected by future SDF Testnet resets."
       >
-        {eventsRes.data.length === 0 ? (
+        {eventsRes.error ? (
+          <EmptyState
+            title="Contract events unavailable"
+            description="Retry once the read-only ORBIT TRUST API responds."
+          />
+        ) : eventsRes.data.length === 0 ? (
           <EmptyState
             title="No contract events indexed"
-            description="Run the event indexer to stream Soroban Testnet events."
+            description="No Soroban Testnet events exist in this snapshot."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -62,11 +74,20 @@ export default async function TransactionsPage() {
         )}
       </Card>
 
-      <Card title={`API Transaction Records (${txRes.data.length})`} className="mt-6">
-        {txRes.data.length === 0 ? (
+      <Card
+        title={`Pending Unsigned API Transaction Intents (${txRes.error ? '—' : txRes.data.length})`}
+        description="IMPORTANT: AWAITING_SIGNATURE records are unsigned API development intents — they are NOT confirmed Stellar transactions."
+        className="mt-6"
+      >
+        {txRes.error ? (
+          <EmptyState
+            title="Transaction intents unavailable"
+            description="Retry once the read-only ORBIT TRUST API responds."
+          />
+        ) : txRes.data.length === 0 ? (
           <EmptyState
             title="No API transaction intents recorded"
-            description="Transaction intents appear here when agents submit API-coordinated workflows."
+            description="No unsigned transaction intents exist in this snapshot."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -75,15 +96,15 @@ export default async function TransactionsPage() {
                 <tr className="border-b border-slate-800 text-slate-400">
                   <th className="py-2 pr-3 font-medium">Method</th>
                   <th className="py-2 pr-3 font-medium">Status</th>
-                  <th className="py-2 font-medium">Contract</th>
+                  <th className="py-2 font-medium">Target Contract</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {txRes.data.slice(0, 15).map((t, i) => (
+                {txRes.data.slice(0, 20).map((t, i) => (
                   <tr key={String(t.id ?? i)}>
                     <td className="py-2 pr-3 font-mono text-slate-200">{String(t.method)}</td>
                     <td className="py-2 pr-3">
-                      <Badge tone={t.status === 'CONFIRMED' ? 'success' : 'neutral'}>
+                      <Badge tone={t.status === 'CONFIRMED' ? 'success' : 'warning'}>
                         {String(t.status)}
                       </Badge>
                     </td>

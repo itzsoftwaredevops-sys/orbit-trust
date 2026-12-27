@@ -1,5 +1,6 @@
 import React from 'react';
-import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
+import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { Badge, Card, EmptyState, MetricCard, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -15,12 +16,18 @@ export default async function ReputationPage() {
 
   const demo = demoRes.data as {
     contractId?: string;
+    verifiedOnChainSummary?: { total_settled_amount?: string; total_records?: number };
     transactions?: {
       recordCompletion?: { txHash: string; ledger: number };
       recordPaymentSettlement?: { txHash: string; ledger: number };
       recordDisputeOutcome?: { txHash: string; ledger: number };
     };
   } | null;
+
+  const failedSections: string[] = [];
+  if (analyticsRes.error) failedSections.push('reputation analytics');
+  if (leaderboardRes.error) failedSections.push('reputation leaderboard');
+  if (demoRes.error) failedSections.push('on-chain reputation evidence');
 
   return (
     <div>
@@ -30,38 +37,61 @@ export default async function ReputationPage() {
         badge="authoritative: false (Derived Score)"
       />
 
+      {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          label="Verified Records"
-          value={Number(analyticsRes.data?.totalVerifiedRecords ?? 0)}
-          sublabel="Confirmed on Stellar Testnet"
+          label="Confirmed Records"
+          value={
+            analyticsRes.error || typeof analyticsRes.data?.totalVerifiedRecords !== 'number'
+              ? '—'
+              : analyticsRes.data.totalVerifiedRecords
+          }
+          sublabel="Historical Stellar Testnet"
         />
         <MetricCard
           label="Verified Agents"
-          value={Number(analyticsRes.data?.agentsWithVerifiedReputation ?? 0)}
-          sublabel="With >= 1 on-chain record"
+          value={
+            analyticsRes.error || typeof analyticsRes.data?.agentsWithVerifiedReputation !== 'number'
+              ? '—'
+              : analyticsRes.data.agentsWithVerifiedReputation
+          }
+          sublabel="With >= 1 confirmed record"
         />
         <MetricCard
           label="Completions / Settlements"
-          value={`${Number(analyticsRes.data?.totalCompletions ?? 0)} / ${Number(analyticsRes.data?.totalSettlements ?? 0)}`}
-          sublabel="Escrow + x402 V2"
+          value={
+            analyticsRes.error || !analyticsRes.data
+              ? '—'
+              : `${String(analyticsRes.data.totalCompletions ?? '—')} / ${String(analyticsRes.data.totalSettlements ?? '—')}`
+          }
+          sublabel="Escrow + x402 V2 (1.5 XLM)"
         />
         <MetricCard
           label="Flagged Under Review"
-          value={Number(analyticsRes.data?.suspiciousPatternsUnderReview ?? 0)}
+          value={
+            analyticsRes.error || typeof analyticsRes.data?.suspiciousPatternsUnderReview !== 'number'
+              ? '—'
+              : analyticsRes.data.suspiciousPatternsUnderReview
+          }
           sublabel="Anti-Sybil classifier"
         />
       </div>
 
       <Card
         title="Transparent Verified Leaderboard (reputation-score-v1)"
-        description="Ranked strictly from confirmed, non-superseded, deduplicated on-chain records. Derived scores are non-authoritative."
+        description="Ranked strictly from confirmed, non-superseded, deduplicated on-chain records (saved snapshot 2026-12-16). Derived scores are non-authoritative."
         className="mt-6"
       >
-        {leaderboardRes.data.length === 0 ? (
+        {leaderboardRes.error ? (
           <EmptyState
-            title="No verified agents on leaderboard yet"
-            description="Sync ReputationRegistry events via node scripts/run-phase7-indexer-sync.mjs."
+            title="Leaderboard unavailable"
+            description="Retry once the read-only ORBIT TRUST API responds."
+          />
+        ) : leaderboardRes.data.length === 0 ? (
+          <EmptyState
+            title="No verified agents on leaderboard"
+            description="No confirmed ReputationRegistry records exist in this snapshot."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -99,7 +129,7 @@ export default async function ReputationPage() {
                       {row.verifiedRecordCount} ({row.uniqueCounterparties} cp)
                     </td>
                     <td className="py-2.5 font-mono text-slate-200">
-                      {Number(row.totalSettledStroops) / 1e7} XLM
+                      {formatXlm(row.totalSettledStroops)}
                     </td>
                   </tr>
                 ))}
@@ -110,34 +140,44 @@ export default async function ReputationPage() {
       </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card title="On-Chain ReputationRegistry Transactions">
+        <Card
+          title="Verified Historical ReputationRegistry Transactions (2026-12-16)"
+          description={
+            demo?.verifiedOnChainSummary
+              ? `${demo.verifiedOnChainSummary.total_records} confirmed records · ${formatXlm(demo.verifiedOnChainSummary.total_settled_amount)} total settled`
+              : 'Historical Testnet records may be affected by future SDF Testnet resets.'
+          }
+        >
           {demo?.contractId ? (
             <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-slate-400">ReputationRegistry Contract</span>
                 <StellarExplorerLink type="contract" value={demo.contractId} />
               </div>
               {demo.transactions?.recordCompletion ? (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-slate-400">Escrow Completion (Ledger {demo.transactions.recordCompletion.ledger})</span>
                   <StellarExplorerLink type="tx" value={demo.transactions.recordCompletion.txHash} />
                 </div>
               ) : null}
               {demo.transactions?.recordPaymentSettlement ? (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-slate-400">x402 Settlement (Ledger {demo.transactions.recordPaymentSettlement.ledger})</span>
                   <StellarExplorerLink type="tx" value={demo.transactions.recordPaymentSettlement.txHash} />
                 </div>
               ) : null}
               {demo.transactions?.recordDisputeOutcome ? (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-slate-400">Dispute Resolution (Ledger {demo.transactions.recordDisputeOutcome.ledger})</span>
                   <StellarExplorerLink type="tx" value={demo.transactions.recordDisputeOutcome.txHash} />
                 </div>
               ) : null}
             </div>
           ) : (
-            <EmptyState title="No on-chain evidence loaded" description="Ensure API is reachable." />
+            <EmptyState
+              title="On-chain reputation evidence unavailable"
+              description="Retry once the read-only ORBIT TRUST API responds."
+            />
           )}
         </Card>
 
@@ -145,7 +185,7 @@ export default async function ReputationPage() {
           <p className="text-xs leading-relaxed text-slate-300">
             {String(
               methodologyRes.data?.disclaimer ??
-                'reputation-score-v1 computes bounded basis-point scores (0..=10000) with sample-size confidence dampening and Anti-Sybil pattern detection.'
+                'reputation-score-v1 computes bounded basis-point scores (0..=10000) with sample-size confidence dampening and Anti-Sybil pattern detection. Derived scores are non-authoritative.'
             )}
           </p>
         </Card>
