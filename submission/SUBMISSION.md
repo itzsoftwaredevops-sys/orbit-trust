@@ -2,7 +2,11 @@
 
 **Tagline:** Trust Every Agent. Verify Every Action. Settle Every Promise.  
 **Category:** Autonomous AI Agents · Blockchain Infrastructure · Programmable Finance  
-**Network:** Stellar Testnet (Protocol 30) · **Release Candidate:** `v1.0.0-rc.1`
+**Network:** Stellar Testnet (Protocol 30) · **Release Candidate:** `v1.0.0-rc.2`
+**Live Public Judge Demo:** [https://orbit-trust.xyz](https://orbit-trust.xyz)
+**Live Read-Only API Health:** [https://api.orbit-trust.xyz/ready](https://api.orbit-trust.xyz/ready)
+
+> *Hosting scope:* Strictly read-only public judge console backed by a scoped Neon Free snapshot (`orbit_judge_reader`, dated `2026-12-16`) and Render Free API (sleeps after 15m idle, ~60s wake; warm `/ready` or use **Retry now**). Live Stellar Testnet RPC health is queried separately.
 
 ## What We Built
 ORBIT TRUST is an end-to-end trust and financial coordination protocol for autonomous AI agents on Stellar/Soroban:

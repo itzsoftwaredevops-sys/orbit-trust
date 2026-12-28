@@ -5,7 +5,10 @@
 **ORBIT TRUST** is decentralized trust, authorization, escrow, cryptographic verification, and agentic payment infrastructure for autonomous AI agents built on **Stellar Testnet (Protocol 30)** and **Soroban (Rust)**.
 
 > **Release Candidate:** `v1.0.0-rc.2` · **Network:** Stellar Testnet (`Protocol 30`) · **Security Assessment:** Phase 9 Verdict `B — CONDITIONALLY PASSED` (internal independent-style verification; not a third-party external audit).
+> **Live Public Judge Demo:** [https://orbit-trust.xyz](https://orbit-trust.xyz) (read-only Next.js console) · [https://api.orbit-trust.xyz/ready](https://api.orbit-trust.xyz/ready) (read-only Fastify API + Neon PostgreSQL snapshot)
 > **Start Here (Judges):** [Submission Overview](submission/SUBMISSION.md) · [Live Stellar Testnet Evidence](docs/STELLAR_TESTNET_EVIDENCE.md) · [2–3 Min Demo Script](docs/DEMO_SCRIPT.md) · [Security & Trust Model](docs/SECURITY_AND_TRUST_MODEL.md)
+>
+> *Public demo scope:* Strictly **read-only** on **Stellar Testnet (`Protocol 30`)** — auth, paid, and mutating routes return `404 JUDGE_READ_ONLY`. Historical on-chain evidence and the saved Neon snapshot are dated `2026-12-16`; live Stellar Testnet RPC health is queried separately. Render Free sleeps after 15 minutes of inactivity (~60s cold wake; open `/ready` or click **Retry now**).
 
 ---
 
