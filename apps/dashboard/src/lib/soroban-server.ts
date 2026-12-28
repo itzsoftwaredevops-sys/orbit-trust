@@ -1,8 +1,10 @@
 import {
   Address,
+  Asset,
   Contract,
   Keypair,
   Networks,
+  Operation,
   Transaction,
   TransactionBuilder,
   nativeToScVal,
@@ -16,6 +18,9 @@ export const TESTNET_HORIZON_URL = 'https://horizon-testnet.stellar.org';
 export const TESTNET_FRIENDBOT_URL = 'https://friendbot.stellar.org';
 export const TESTNET_PASSPHRASE = Networks.TESTNET;
 export const TESTNET_EXPLORER_BASE = 'https://stellar.expert/explorer/testnet';
+
+export const TESTNET_USDC_CODE = 'USDC';
+export const TESTNET_USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 
 export const TESTNET_CONTRACTS = {
   agentRegistry: 'CCWUS5VIZKC3RKHPI3COTIWPVA5VVP4T2XIS77LOKEB7VJQ4WFYVFIMP',
@@ -38,6 +43,7 @@ export const ALLOWED_SOROBAN_ACTIONS = [
   'cancel_agreement',
   'verify_ed25519',
   'transfer_xlm',
+  'sdex_swap',
 ] as const;
 
 export type SorobanAction = (typeof ALLOWED_SOROBAN_ACTIONS)[number];
@@ -284,7 +290,42 @@ function buildOperation(
         ),
       };
     }
+
+    case 'sdex_swap': {
+      throw new Error('sdex_swap is prepared as a classic Stellar DEX transaction');
+    }
   }
+}
+
+export type SdexDirection = 'XLM_TO_USDC' | 'USDC_TO_XLM';
+
+export interface SdexPathAsset {
+  asset_type: string;
+  asset_code?: string;
+  asset_issuer?: string;
+}
+
+const DECIMAL_7_RE = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/;
+
+function assertDecimalAmount(value: unknown, field: string, max: number): string {
+  const s = String(value ?? '').trim();
+  if (!DECIMAL_7_RE.test(s)) {
+    throw new Error(`${field} must be a positive decimal with up to 7 fractional digits`);
+  }
+  const n = Number(s);
+  if (!Number.isFinite(n) || n <= 0 || n > max) {
+    throw new Error(`${field} must be between 0 and ${max}`);
+  }
+  return n.toFixed(7);
+}
+
+function toStellarAsset(item: SdexPathAsset): Asset {
+  if (item.asset_type === 'native') return Asset.native();
+  if (!item.asset_code || !item.asset_issuer) {
+    throw new Error('Invalid intermediate SDEX path asset');
+  }
+  assertPublicKey(item.asset_issuer, 'path asset issuer');
+  return new Asset(item.asset_code, item.asset_issuer);
 }
 
 export async function prepareSorobanAction(params: {
@@ -295,6 +336,50 @@ export async function prepareSorobanAction(params: {
   const source = assertPublicKey(params.sourcePublicKey, 'sourcePublicKey');
   const server = getRpcServer();
   const account = await server.getAccount(source);
+
+  // Classic Stellar Testnet SDEX swap (optionally bundling changeTrust for USDC)
+  if (params.action === 'sdex_swap') {
+    const direction = params.args.direction === 'USDC_TO_XLM' ? 'USDC_TO_XLM' : 'XLM_TO_USDC';
+    const sendAmount = assertDecimalAmount(params.args.sendAmount, 'sendAmount', 1000);
+    const destMin = assertDecimalAmount(params.args.destMin, 'destMin', 1_000_000);
+    const addTrustline = Boolean(params.args.addTrustline);
+    const rawPath = Array.isArray(params.args.path) ? (params.args.path as SdexPathAsset[]) : [];
+    if (rawPath.length > 5) {
+      throw new Error('SDEX swap path exceeds maximum length (5)');
+    }
+
+    const usdcAsset = new Asset(TESTNET_USDC_CODE, TESTNET_USDC_ISSUER);
+    const sendAsset = direction === 'XLM_TO_USDC' ? Asset.native() : usdcAsset;
+    const destAsset = direction === 'XLM_TO_USDC' ? usdcAsset : Asset.native();
+
+    const builder = new TransactionBuilder(account, {
+      fee: '100000',
+      networkPassphrase: TESTNET_PASSPHRASE,
+    });
+    if (direction === 'XLM_TO_USDC' && addTrustline) {
+      builder.addOperation(Operation.changeTrust({ asset: usdcAsset }));
+    }
+    builder.addOperation(
+      Operation.pathPaymentStrictSend({
+        sendAsset,
+        sendAmount,
+        destination: source,
+        destAsset,
+        destMin,
+        path: rawPath.map(toStellarAsset),
+      })
+    );
+    const tx = builder.setTimeout(120).build();
+    return {
+      preparedXdr: tx.toXDR(),
+      txHashHex: Buffer.from(tx.hash()).toString('hex'),
+      contractId: 'STELLAR_SDEX',
+      method: 'path_payment_strict_send',
+      fee: tx.fee,
+      networkPassphrase: TESTNET_PASSPHRASE,
+    };
+  }
+
   const { contractId, method, op } = buildOperation(params.action, source, params.args);
 
   const tx = new TransactionBuilder(account, {
@@ -433,6 +518,151 @@ export async function getAccountBalance(publicKey: string): Promise<{
   };
   const native = data.balances?.find((b) => b.asset_type === 'native');
   return { exists: true, xlmBalance: native?.balance ?? '0' };
+}
+
+export interface PortfolioBalance {
+  code: string;
+  issuer: string | null;
+  balance: string;
+}
+
+export async function getAccountPortfolio(publicKey: string): Promise<{
+  exists: boolean;
+  xlmBalance: string;
+  usdcBalance: string;
+  hasUsdcTrustline: boolean;
+  balances: PortfolioBalance[];
+}> {
+  const pub = assertPublicKey(publicKey, 'publicKey');
+  const res = await fetch(`${TESTNET_HORIZON_URL}/accounts/${pub}`, {
+    signal: AbortSignal.timeout(10_000),
+    cache: 'no-store',
+  });
+  if (res.status === 404) {
+    return {
+      exists: false,
+      xlmBalance: '0',
+      usdcBalance: '0',
+      hasUsdcTrustline: false,
+      balances: [],
+    };
+  }
+  if (!res.ok) {
+    throw new Error(`Horizon returned HTTP ${res.status}`);
+  }
+  const data = (await res.json()) as {
+    balances?: Array<{
+      asset_type: string;
+      asset_code?: string;
+      asset_issuer?: string;
+      balance: string;
+    }>;
+  };
+  const balances: PortfolioBalance[] = [];
+  let xlmBalance = '0';
+  let usdcBalance = '0';
+  let hasUsdcTrustline = false;
+
+  for (const b of data.balances ?? []) {
+    if (b.asset_type === 'native') {
+      xlmBalance = b.balance;
+      balances.push({ code: 'XLM', issuer: null, balance: b.balance });
+    } else if (b.asset_type === 'credit_alphanum4' || b.asset_type === 'credit_alphanum12') {
+      const code = b.asset_code ?? 'ASSET';
+      const issuer = b.asset_issuer ?? null;
+      if (code === TESTNET_USDC_CODE && issuer === TESTNET_USDC_ISSUER) {
+        usdcBalance = b.balance;
+        hasUsdcTrustline = true;
+      }
+      balances.push({ code, issuer, balance: b.balance });
+    }
+  }
+
+  return { exists: true, xlmBalance, usdcBalance, hasUsdcTrustline, balances };
+}
+
+export interface TestnetPoolSummary {
+  id: string;
+  totalShares: string;
+  reserves: Array<{ asset: string; amount: string }>;
+}
+
+export async function getSdexQuote(params: {
+  direction: SdexDirection;
+  amount: string;
+}): Promise<{
+  direction: SdexDirection;
+  sourceAmount: string;
+  destinationAmount: string;
+  rate: string;
+  path: SdexPathAsset[];
+  usdcIssuer: string;
+  pools: TestnetPoolSummary[];
+}> {
+  const sourceAmount = assertDecimalAmount(params.amount, 'amount', 5000);
+  const srcQuery =
+    params.direction === 'XLM_TO_USDC'
+      ? `source_asset_type=native&destination_assets=${TESTNET_USDC_CODE}:${TESTNET_USDC_ISSUER}`
+      : `source_asset_type=credit_alphanum4&source_asset_code=${TESTNET_USDC_CODE}&source_asset_issuer=${TESTNET_USDC_ISSUER}&destination_assets=native`;
+
+  const [pathRes, poolRes] = await Promise.allSettled([
+    fetch(`${TESTNET_HORIZON_URL}/paths/strict-send?${srcQuery}&source_amount=${encodeURIComponent(sourceAmount)}`, {
+      signal: AbortSignal.timeout(12_000),
+      cache: 'no-store',
+    }),
+    fetch(`${TESTNET_HORIZON_URL}/liquidity_pools?limit=5&order=desc`, {
+      signal: AbortSignal.timeout(12_000),
+      cache: 'no-store',
+    }),
+  ]);
+
+  if (pathRes.status !== 'fulfilled' || !pathRes.value.ok) {
+    throw new Error('Unable to fetch live Stellar Testnet SDEX quote right now');
+  }
+  const pathData = (await pathRes.value.json()) as {
+    _embedded?: {
+      records?: Array<{ destination_amount: string; path?: SdexPathAsset[] }>;
+    };
+  };
+  const best = pathData._embedded?.records?.[0];
+  if (!best || !best.destination_amount || Number(best.destination_amount) <= 0) {
+    throw new Error('No active Stellar Testnet SDEX liquidity path for this pair and amount');
+  }
+
+  let pools: TestnetPoolSummary[] = [];
+  if (poolRes.status === 'fulfilled' && poolRes.value.ok) {
+    const poolJson = (await poolRes.value.json()) as {
+      _embedded?: {
+        records?: Array<{
+          id: string;
+          total_shares: string;
+          reserves: Array<{ asset: string; amount: string }>;
+        }>;
+      };
+    };
+    pools = (poolJson._embedded?.records ?? []).map((p) => ({
+      id: p.id,
+      totalShares: p.total_shares,
+      reserves: (p.reserves ?? []).map((r) => ({
+        asset: r.asset === 'native' ? 'XLM' : r.asset.split(':')[0] ?? r.asset,
+        amount: r.amount,
+      })),
+    }));
+  }
+
+  const destNum = Number(best.destination_amount);
+  const srcNum = Number(sourceAmount);
+  const rate = srcNum > 0 ? (destNum / srcNum).toFixed(6) : '0';
+
+  return {
+    direction: params.direction,
+    sourceAmount,
+    destinationAmount: best.destination_amount,
+    rate,
+    path: best.path ?? [],
+    usdcIssuer: TESTNET_USDC_ISSUER,
+    pools,
+  };
 }
 
 export async function fundTestnetFriendbot(publicKey: string): Promise<{

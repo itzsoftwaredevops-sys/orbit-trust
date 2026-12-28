@@ -40,7 +40,7 @@ assert.equal((await get('reputation/demo-evidence')).contractId,contracts.reputa
 assert.equal((await get('crypto/proof-verifier/evidence')).contractId,contracts.proofVerifier);
 for (const p of ['crypto/capabilities','reputation/score-methodology','mpp/capabilities']) assert(await get(p));
 if (site !== '-') {
-  for (const p of ['/','/agents','/agreements','/policies','/transactions','/payments','/proofs','/reputation','/developers','/settings']) {
+  for (const p of ['/','/agents','/agreements','/defi','/policies','/transactions','/payments','/proofs','/reputation','/developers','/settings']) {
     const html = await read(site,p,200,true);
     assert(html.includes('Stellar Testnet') && !/API Offline|Some data is unavailable|Application error/i.test(html),p);
     if (p === '/') assert(html.includes('Protocol Overview') && html.includes(contracts.agentRegistry) && html.includes('>47<'));

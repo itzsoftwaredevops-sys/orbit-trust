@@ -190,6 +190,8 @@ export interface WalletContextValue {
   publicKey: string | null;
   mode: 'freighter' | 'browser-testnet' | null;
   xlmBalance: string | null;
+  usdcBalance: string | null;
+  hasUsdcTrustline: boolean;
   providerPublicKey: string | null;
   providerXlmBalance: string | null;
   connecting: boolean;
@@ -197,6 +199,9 @@ export interface WalletContextValue {
   freighterDetected: boolean | null;
   freighterModalState: FreighterModalState;
   freighterNetworkName: string | null;
+  walletSelectorOpen: boolean;
+  openWalletSelector: () => void;
+  closeWalletSelector: () => void;
   onChainCounts: OnChainCounts;
   sessionAgents: SessionAgent[];
   sessionPolicies: SessionPolicy[];
@@ -237,6 +242,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [mode, setMode] = useState<'freighter' | 'browser-testnet' | null>(null);
   const [xlmBalance, setXlmBalance] = useState<string | null>(null);
+  const [usdcBalance, setUsdcBalance] = useState<string | null>(null);
+  const [hasUsdcTrustline, setHasUsdcTrustline] = useState(false);
   const [providerPublicKey, setProviderPublicKey] = useState<string | null>(null);
   const [providerXlmBalance, setProviderXlmBalance] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -245,6 +252,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [freighterDetected, setFreighterDetected] = useState<boolean | null>(null);
   const [freighterModalState, setFreighterModalState] = useState<FreighterModalState>(null);
   const [freighterNetworkName, setFreighterNetworkName] = useState<string | null>(null);
+  const [walletSelectorOpen, setWalletSelectorOpen] = useState(false);
 
   const [onChainCounts, setOnChainCounts] = useState<OnChainCounts>({
     latestLedger: null,
@@ -263,14 +271,30 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const pub = overridePub === undefined ? activePublicKeyRef.current : overridePub;
       const qs = pub ? `?publicKey=${encodeURIComponent(pub)}` : '';
       try {
-        const res = await fetch(`/api/soroban/account${qs}`, { cache: 'no-store' });
-        const json = (await res.json()) as {
-          ok: boolean;
-          data?: { counts?: OnChainCounts; account?: { xlmBalance: string } | null };
-        };
-        if (json.ok && json.data) {
-          if (json.data.counts) setOnChainCounts(json.data.counts);
-          if (json.data.account) setXlmBalance(json.data.account.xlmBalance);
+        const [acctRes, portRes] = await Promise.allSettled([
+          fetch(`/api/soroban/account${qs}`, { cache: 'no-store' }),
+          pub ? fetch(`/api/defi/portfolio?publicKey=${encodeURIComponent(pub)}`, { cache: 'no-store' }) : Promise.resolve(null),
+        ]);
+        if (acctRes.status === 'fulfilled') {
+          const json = (await acctRes.value.json()) as {
+            ok: boolean;
+            data?: { counts?: OnChainCounts; account?: { xlmBalance: string } | null };
+          };
+          if (json.ok && json.data) {
+            if (json.data.counts) setOnChainCounts(json.data.counts);
+            if (json.data.account) setXlmBalance(json.data.account.xlmBalance);
+          }
+        }
+        if (portRes.status === 'fulfilled' && portRes.value) {
+          const pJson = (await portRes.value.json()) as {
+            ok: boolean;
+            data?: { xlmBalance: string; usdcBalance: string; hasUsdcTrustline: boolean };
+          };
+          if (pJson.ok && pJson.data) {
+            setXlmBalance(pJson.data.xlmBalance);
+            setUsdcBalance(pJson.data.usdcBalance);
+            setHasUsdcTrustline(Boolean(pJson.data.hasUsdcTrustline));
+          }
         }
       } catch {
         // Non-fatal UI refresh failure
@@ -278,6 +302,15 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  const openWalletSelector = useCallback(() => {
+    setWalletSelectorOpen(true);
+  }, []);
+
+  const closeWalletSelector = useCallback(() => {
+    setWalletSelectorOpen(false);
+    setFreighterModalState(null);
+  }, []);
 
   const closeFreighterModal = useCallback(() => {
     setFreighterModalState(null);
@@ -429,6 +462,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       setPublicKey(access.address);
       setMode('freighter');
       setFreighterModalState(null);
+      setWalletSelectorOpen(false);
       await refreshCounts(access.address);
     } catch (err) {
       const msg = formatFreighterError(
@@ -472,6 +506,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       setPublicKey(id.publicKey);
       setMode('browser-testnet');
       setXlmBalance(fundJson.data?.xlmBalance ?? '10000.0000000');
+      setUsdcBalance('0');
+      setHasUsdcTrustline(false);
+      setWalletSelectorOpen(false);
       await refreshCounts(id.publicKey);
       return id.publicKey;
     } catch (err) {
@@ -553,8 +590,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setPublicKey(null);
     setMode(null);
     setXlmBalance(null);
+    setUsdcBalance(null);
+    setHasUsdcTrustline(false);
     setWalletError(null);
     setFreighterModalState(null);
+    setWalletSelectorOpen(false);
   }, []);
 
   const executeAction = useCallback(
@@ -729,6 +769,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         publicKey,
         mode,
         xlmBalance,
+        usdcBalance,
+        hasUsdcTrustline,
         providerPublicKey,
         providerXlmBalance,
         connecting,
@@ -736,6 +778,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         freighterDetected,
         freighterModalState,
         freighterNetworkName,
+        walletSelectorOpen,
+        openWalletSelector,
+        closeWalletSelector,
         onChainCounts,
         sessionAgents,
         sessionPolicies,
