@@ -38,7 +38,7 @@ export function Badge({
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles[tone]}`}
+      className={`inline-flex min-w-0 max-w-full [overflow-wrap:anywhere] items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles[tone]}`}
     >
       {children}
     </span>
@@ -58,7 +58,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm ${className}`}
+      className={`min-w-0 max-w-full [overflow-wrap:anywhere] rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm ${className}`}
     >
       {title ? (
         <div className="mb-4">

@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="hidden text-xs text-slate-400 lg:block">
             Trust Every Agent. Verify Every Action. Settle Every Promise.
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <span className="rounded-full border border-sky-800/80 bg-sky-950/60 px-2.5 py-0.5 text-xs font-medium text-sky-300">
               Stellar Testnet Only
             </span>
@@ -88,20 +88,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         {judge && (
-          <nav aria-label="Demo pages" className="flex flex-wrap gap-2 border-b border-slate-800 px-4 py-3 lg:hidden">
+          <nav aria-label="Demo pages" className="flex min-w-0 w-full flex-wrap gap-2 border-b border-slate-800 px-4 py-3 lg:hidden">
             {NAV_ITEMS.filter((item) => item.href !== '/login').map((item) => (
               <Link key={item.href} href={item.href} prefetch={false}
-                className="rounded-md bg-slate-900 px-3 py-2 text-xs text-sky-200">
+                className="max-w-full [overflow-wrap:anywhere] rounded-md bg-slate-900 px-3 py-2 text-xs text-sky-200">
                 {item.label}
               </Link>
             ))}
           </nav>
         )}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 lg:px-8">
           {judge && (
             <aside className="mb-5 rounded-lg border border-cyan-800 bg-cyan-950/40 px-4 py-3 text-sm text-cyan-100">
-              Read-only Stellar Testnet demo · Historical on-chain evidence and the saved snapshot are dated 2026-12-16; live RPC health is queried separately. Historical Testnet links may be affected by future SDF Testnet resets.
+              Read-only Stellar Testnet demo · On-chain evidence was recorded on 2026-12-16. API records come from a saved snapshot. RPC health is queried separately. Historical Testnet links may be affected by future SDF Testnet resets.
             </aside>
           )}
           {children}

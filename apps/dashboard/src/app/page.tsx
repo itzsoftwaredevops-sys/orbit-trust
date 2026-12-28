@@ -142,7 +142,11 @@ export default async function DashboardPage() {
         <MetricCard
           label="Verified Settlements"
           value={phase4Res.error || payDemoRes.error ? '—' : combinedSettlementXlm}
-          sublabel="1.0 XLM escrow + 0.5 XLM x402 (historical)"
+          sublabel={
+            phase4Res.error || payDemoRes.error || escrowStroops === null || x402Stroops === null
+              ? 'Settlement breakdown unavailable'
+              : `${formatXlm(escrowStroops)} escrow + ${formatXlm(x402Stroops)} x402 (historical)`
+          }
         />
         <MetricCard
           label="Confirmed Reputation Records"
@@ -157,7 +161,7 @@ export default async function DashboardPage() {
         className="mt-6"
       >
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
             <div>
               <div className="font-medium text-slate-100">Phase 4 Escrow Release (TrustEscrow)</div>
               <div className="text-slate-400">
@@ -166,14 +170,18 @@ export default async function DashboardPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Badge tone="success">Verified Historical</Badge>
+              {phase4?.agreement?.releaseTxHash && phase4.agreement.settlementLedger && escrowStroops !== null ? (
+                <Badge tone="success">Verified Historical</Badge>
+              ) : (
+                <Badge>Evidence unavailable</Badge>
+              )}
               {phase4?.agreement?.releaseTxHash ? (
                 <StellarExplorerLink type="tx" value={phase4.agreement.releaseTxHash} />
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
             <div>
               <div className="font-medium text-slate-100">Phase 6 x402 V2 Settlement (XLM SAC)</div>
               <div className="text-slate-400">
@@ -181,14 +189,18 @@ export default async function DashboardPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Badge tone="success">Verified Historical</Badge>
+              {payDemo?.receipt?.transactionHash && payDemo.receipt.ledger && x402Stroops !== null ? (
+                <Badge tone="success">Verified Historical</Badge>
+              ) : (
+                <Badge>Evidence unavailable</Badge>
+              )}
               {payDemo?.receipt?.transactionHash ? (
                 <StellarExplorerLink type="tx" value={payDemo.receipt.transactionHash} />
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-sky-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
             <div>
               <div className="font-medium text-slate-100">Ed25519 Signature Verification</div>
               <div className="text-slate-400">
@@ -196,14 +208,18 @@ export default async function DashboardPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Badge tone="info">On-Chain Proof</Badge>
+              {proofEv?.onChainVerifications?.ed25519?.txHash && proofEv.onChainVerifications.ed25519.ledger ? (
+                <Badge tone="info">On-Chain Proof</Badge>
+              ) : (
+                <Badge>Evidence unavailable</Badge>
+              )}
               {proofEv?.onChainVerifications?.ed25519?.txHash ? (
                 <StellarExplorerLink type="tx" value={proofEv.onChainVerifications.ed25519.txHash} />
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-sky-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
             <div>
               <div className="font-medium text-slate-100">ML-DSA-44 (NIST FIPS 204) Verification</div>
               <div className="text-slate-400">
@@ -211,14 +227,18 @@ export default async function DashboardPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Badge tone="info">On-Chain Proof</Badge>
+              {proofEv?.onChainVerifications?.mlDsa44?.txHash && proofEv.onChainVerifications.mlDsa44.ledger ? (
+                <Badge tone="info">On-Chain Proof</Badge>
+              ) : (
+                <Badge>Evidence unavailable</Badge>
+              )}
               {proofEv?.onChainVerifications?.mlDsa44?.txHash ? (
                 <StellarExplorerLink type="tx" value={proofEv.onChainVerifications.mlDsa44.txHash} />
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-sky-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
             <div>
               <div className="font-medium text-slate-100">Groth16 BN254 ZK Proof Verification</div>
               <div className="text-slate-400">
@@ -226,7 +246,11 @@ export default async function DashboardPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Badge tone="info">On-Chain Proof</Badge>
+              {proofEv?.onChainVerifications?.groth16Bn254?.txHash && proofEv.onChainVerifications.groth16Bn254.ledger ? (
+                <Badge tone="info">On-Chain Proof</Badge>
+              ) : (
+                <Badge>Evidence unavailable</Badge>
+              )}
               {proofEv?.onChainVerifications?.groth16Bn254?.txHash ? (
                 <StellarExplorerLink
                   type="tx"
@@ -236,7 +260,7 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-indigo-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-900/60 bg-slate-950/60 px-3.5 py-2.5 text-xs">
             <div>
               <div className="font-medium text-slate-100">ReputationRegistry Confirmed Records</div>
               <div className="text-slate-400">
@@ -245,7 +269,11 @@ export default async function DashboardPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Badge tone="indigo">Historical Records</Badge>
+              {repDemo?.transactions?.recordCompletion?.txHash && repDemo.verifiedOnChainSummary?.total_records != null ? (
+                <Badge tone="indigo">Historical Records</Badge>
+              ) : (
+                <Badge>Evidence unavailable</Badge>
+              )}
               {repDemo?.transactions?.recordCompletion?.txHash ? (
                 <StellarExplorerLink
                   type="tx"
