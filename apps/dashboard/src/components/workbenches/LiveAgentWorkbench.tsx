@@ -152,10 +152,10 @@ export function LiveAgentWorkbench() {
               ? 'Signing & Confirming on Stellar Testnet…'
               : publicKey
                 ? 'Register Agent On-Chain'
-                : 'Fund Testnet Wallet & Register Agent'}
+                : 'Create Testnet Demo Wallet & Register Agent'}
           </button>
           <span className="text-[11px] text-slate-400">
-            Zero real money required. Uses free Stellar Testnet XLM via Friendbot or Freighter.
+            Testnet XLM for demonstration purposes only. No real-world monetary value.
           </span>
         </div>
       </form>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { DeveloperQuickstart } from '@/components/developers/DeveloperQuickstart';
 import { Card, PageHeader } from '@/components/ui/Primitives';
 
 export default function DevelopersPage() {
@@ -10,22 +11,9 @@ export default function DevelopersPage() {
         badge="@orbit-trust/sdk@0.8.0-rc.1"
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Quickstart — @orbit-trust/sdk" description="Typed, Testnet-enforced ESM SDK.">
-          <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs text-sky-300">
-{`import { OrbitTrust } from '@orbit-trust/sdk';
+      <DeveloperQuickstart />
 
-const orbit = new OrbitTrust({
-  baseUrl: 'http://127.0.0.1:4000/api/v1',
-  network: 'stellar:testnet',
-});
-
-const network = await orbit.network.getInfo();
-const contracts = await orbit.network.getContracts();
-const profile = await orbit.reputation.getAgent(agentIdHex);`}
-          </pre>
-        </Card>
-
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title="Package Entry Points & Security Boundaries">
           <ul className="space-y-2 text-xs text-slate-300">
             <li>
@@ -49,36 +37,35 @@ const profile = await orbit.reputation.getAgent(agentIdHex);`}
             </li>
           </ul>
         </Card>
-      </div>
 
-      <Card
-        title="Runnable Examples (examples/)"
-        description="Execute all verified examples end-to-end with: node scripts/run-phase8-sdk-examples.mjs"
-        className="mt-6"
-      >
-        <div className="grid gap-4 sm:grid-cols-3 text-xs">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="font-semibold text-slate-100">examples/basic-agent</div>
-            <p className="mt-1 text-slate-400">
-              Queries Stellar Testnet Protocol 30 status, 5 live contract IDs, agents, and indexer
-              health.
-            </p>
+        <Card
+          title="Runnable Examples (examples/)"
+          description="Execute workspace examples locally with: node scripts/run-phase8-sdk-examples.mjs"
+        >
+          <div className="grid gap-3 text-xs sm:grid-cols-3">
+            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <div className="font-semibold text-slate-100">examples/basic-agent</div>
+              <p className="mt-1 text-slate-400">
+                Queries Stellar Testnet Protocol 30 status, 5 live contract IDs, agents, and indexer
+                health.
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <div className="font-semibold text-slate-100">examples/paid-http-service</div>
+              <p className="mt-1 text-slate-400">
+                Inspects x402 V2 supported schemes, MPP adapter status, and persisted Testnet receipts.
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <div className="font-semibold text-slate-100">examples/reputation-verification</div>
+              <p className="mt-1 text-slate-400">
+                Fetches DataAgent&apos;s reputation-score-v1 profile and independently verifies a
+                record via Soroban RPC.
+              </p>
+            </div>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="font-semibold text-slate-100">examples/paid-http-service</div>
-            <p className="mt-1 text-slate-400">
-              Inspects x402 V2 supported schemes, MPP adapter status, and persisted Testnet receipts.
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="font-semibold text-slate-100">examples/reputation-verification</div>
-            <p className="mt-1 text-slate-400">
-              Fetches DataAgent&apos;s reputation-score-v1 profile and independently verifies a
-              record via Soroban RPC.
-            </p>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 }

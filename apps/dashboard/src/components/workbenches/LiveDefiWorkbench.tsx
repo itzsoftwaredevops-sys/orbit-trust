@@ -188,13 +188,13 @@ export function LiveDefiWorkbench() {
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-white">
             {publicKey
-              ? xlmBalance
+              ? xlmBalance !== null
                 ? `${Number(xlmBalance).toLocaleString(undefined, { maximumFractionDigits: 4 })} XLM`
-                : '—'
+                : 'Balance unavailable'
               : 'Not Connected'}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
-            Live Horizon Testnet account balance
+            Stellar Testnet · No real monetary value
           </div>
         </div>
 

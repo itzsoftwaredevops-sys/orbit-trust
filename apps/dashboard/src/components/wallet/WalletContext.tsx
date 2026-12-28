@@ -505,8 +505,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
       setPublicKey(id.publicKey);
       setMode('browser-testnet');
-      setXlmBalance(fundJson.data?.xlmBalance ?? '10000.0000000');
-      setUsdcBalance('0');
+      setXlmBalance(fundJson.data?.xlmBalance ?? null);
+      setUsdcBalance(null);
       setHasUsdcTrustline(false);
       setWalletSelectorOpen(false);
       await refreshCounts(id.publicKey);
@@ -541,7 +541,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
       providerRef.current = id;
       setProviderPublicKey(id.publicKey);
-      setProviderXlmBalance(fundJson.data?.xlmBalance ?? '10000.0000000');
+      setProviderXlmBalance(fundJson.data?.xlmBalance ?? null);
       return id.publicKey;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to create Provider Testnet wallet';
@@ -568,11 +568,15 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         data?: { xlmBalance: string };
         error?: { message?: string };
       };
-      if (!json.ok) throw new Error(json.error?.message ?? 'Friendbot funding failed');
-      if (json.data?.xlmBalance) setXlmBalance(json.data.xlmBalance);
+      if (!json.ok) throw new Error(json.error?.message ?? 'Friendbot faucet funding failed');
+      setXlmBalance(json.data?.xlmBalance ?? null);
       await refreshCounts(pub);
     } catch (err) {
-      setWalletError(err instanceof Error ? err.message : 'Friendbot funding failed');
+      setWalletError(
+        err instanceof Error
+          ? err.message
+          : 'Testnet faucet funding unavailable right now. Please try again later.'
+      );
     } finally {
       setConnecting(false);
     }
@@ -615,8 +619,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       if (!sourcePublicKey) {
         throw new Error(
           role === 'provider'
-            ? 'Create the Provider Testnet Wallet first to sign Provider-side escrow actions.'
-            : 'Connect Freighter or click "1-Click Testnet Wallet" first.'
+            ? 'Create the Provider Testnet Demo Wallet first to sign Provider-side escrow actions.'
+            : 'Connect Freighter or click "Create Testnet Demo Wallet" first.'
         );
       }
 
