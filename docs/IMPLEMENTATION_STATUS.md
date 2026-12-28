@@ -1,6 +1,6 @@
 # ORBIT TRUST — Implementation Status Matrix & Known Issues
 
-_Last updated: Phase 10 Closure (2026-12-17) — Release Candidate `v1.0.0-rc.1`_
+_Last updated: Phase 14.6 Submission Readiness (2026-12-28) — Published Release Candidate `v1.0.0-rc.3` (`e59581889dddf90c589ab1e15d91fbdad47355bf`)_
 
 ## Implementation Status Matrix
 
@@ -19,6 +19,10 @@ _Last updated: Phase 10 Closure (2026-12-17) — Release Candidate `v1.0.0-rc.1`
 | Phase 8 | Next.js 15 Dashboard & `@orbit-trust/sdk` | **Completed (Exit Gate Passed)** | Patched Next.js `15.5.31` App Router Dashboard (13 routes), typed `@orbit-trust/sdk@0.8.0-rc.1` (12 modules, `npm pack --dry-run` verified), 3 runnable examples, full-stack integration verified, `v0.8.0-rc.1`; see [PHASE_8_CLOSURE_REPORT.md](PHASE_8_CLOSURE_REPORT.md) |
 | Phase 9 | Independent Security Verification & Assurance | **Completed (Conditionally Passed — Verdict B)** | 5 findings remediated (`FIND-001`–`005`), 700-case property fuzzing, live 5-contract Testnet RPC reconciliation (0 discrepancies), 0-match secret scan, `v0.9.0-rc.1`; see [PHASE_9_CLOSURE_REPORT.md](PHASE_9_CLOSURE_REPORT.md) |
 | Phase 10 | Hackathon Submission Package & Judge Readiness | **Completed (Verdict A — READY)** | Judge-facing `README.md`, 10 technical & demo docs, 6 `submission/` narrative docs, 38-file link audit (0 broken), 0-match secret scan, `v1.0.0-rc.1`; see [PHASE_10_CLOSURE_REPORT.md](PHASE_10_CLOSURE_REPORT.md) |
+| Phases 11–12.4 | Evidence Audit, `P11-001` Fix & Public Polish | **Completed** | Corrected 3 ProofVerifier tx references to match canonical JSON, released `v1.0.0-rc.2`, updated GitHub metadata (`9a9c65c`) |
+| Phases 14.1–14.4C | Public Judge Hosting (`orbit-trust.xyz`) | **Completed (Live)** | Isolated Neon Free snapshot (`orbit_judge_reader`, `2026-12-16`), Render Free API (`https://api.orbit-trust.xyz/ready`), Vercel Hobby dashboard (`https://orbit-trust.xyz`), Freighter & client-side Testnet Demo Wallet UX |
+| Phases 14.5–14.5.6 | Live Chain Verifier, RC.3 Release & QA | **Completed (Published)** | Bounded exclusive-`endLedger` RPC verifier (`/api/verify-chain`), 6-condition RPC health checks, PR #1 merged (`e595818`), CI green, live Chromium QA verified, annotated tag & GitHub pre-release `v1.0.0-rc.3` published |
+| Phase 14.6 | Final Submission Audit & Docs Polish | **In Progress (Local Branch)** | Documentation-only polish on `docs/phase-14-6-final-hackathon-submission` under strict feature freeze (`README.md`, `docs/`, `submission/`); awaiting owner push, video recording, and portal submission |
 
 ## Known Issues & Environment Register
 
@@ -36,3 +40,7 @@ Prepared a Testnet-only dashboard and a restricted API for the proposed orbit-tr
 ## Phase 14.2.1 · Evidence separation and pre-deployment hardening
 
 Hardened judge-mode startup (facilitator secret guard before Pool/Facilitator construction), replaced judge-mode `SELECT *` queries with explicit `JUDGE_PUBLIC_COLUMNS`, added sanitized `GET /api/v1/agent-runtime/demo-evidence`, added bounded safe GET-only cold-start retries with `ApiRecoveryNotice` and `—` fallbacks, and updated all 9 dashboard routes to distinguish verified historical Testnet evidence (`2026-12-16`), historical API development records, `AWAITING_SIGNATURE` intents, and live RPC health. Verified against the original snapshot schema (`f2b01ec7...`, unchanged) with `10/10` judge tests, `4/4` SDK tests, full-DB & isolated-schema injection audits, `smoke.mjs`, and live degraded/recovery testing. Interactive Chrome screenshots remain pending (Chrome remote debugging unavailable on host). Cloud provisioning, DNS, and public deployment remain pending approval.
+
+## Phases 14.3–14.5.6 · Live public deployment and `v1.0.0-rc.3`
+
+Provisioned the isolated Neon Free read-only snapshot (`orbit_judge_reader`), deployed the Fastify judge API to Render Free (`https://api.orbit-trust.xyz/ready`), and deployed the Next.js `15.5.31` dashboard to Vercel Hobby (`https://orbit-trust.xyz`, 11 public routes plus `/login` redirect in judge mode and `/api/verify-chain`). Hardened the live Stellar Testnet RPC verifier (`/api/verify-chain`) with strict 6-condition health validation and exclusive `endLedger` (`chunkEnd + 1`) pagination over bounded 10,000-ledger scans. Merged PR #1 at `e59581889dddf90c589ab1e15d91fbdad47355bf`, passed `46/46` judge/verifier tests (`10` judge-mode + `36` Phase 14.5), `4/4` SDK tests, GitHub Actions CI run `52302490524`, live Chromium QA (`1440x900`, `390x844`, `360x800`), and published the annotated GitHub pre-release `v1.0.0-rc.3`.

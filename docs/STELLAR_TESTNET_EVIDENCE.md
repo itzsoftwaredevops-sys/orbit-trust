@@ -44,7 +44,14 @@ Source: [deployments/testnet/phase4-demo-evidence.json](../deployments/testnet/p
 | Reputation x402 Settlement Record (`0.5 XLM`) | `224dbb7f36b1bd31ee3a7fbcda1ac594e3cafdd8d185de4457c8f5c38f76d0c4` | `6279978` | [phase7-reputation-evidence.json](../deployments/testnet/phase7-reputation-evidence.json) |
 | Reputation Dispute Resolution (`ResolvedForProvider`) | `c39db8a22aac278a7882ac650c92ea1cbb304add3b096bb20feb85ec6c7726b1` | `6279979` | [phase7-reputation-evidence.json](../deployments/testnet/phase7-reputation-evidence.json) |
 
-## 4. Independent Judge Verification Command
+## 4. Historical Retention vs. Live RPC Verification
+
+Public Soroban RPC nodes retain roughly ~7 days of recent ledgers. Consequently, the canonical `2026-12-16` transactions listed above may be classified as `ARCHIVED_OUTSIDE_RPC_WINDOW` during live RPC queries—this is expected retention behavior, not a failed transaction. Every hash remains permanently verifiable via the Stellar Expert Testnet links and repository artifacts in `deployments/testnet/`.
+
+Live verification is available through two paths:
+
+- **Browser / HTTP (Zero Install):** Open [https://orbit-trust.xyz/#live-verifier](https://orbit-trust.xyz/#live-verifier) or query `https://orbit-trust.xyz/api/verify-chain` to verify live RPC network identity/health, independent contract-state reads, bounded `10,000`-ledger recent event discovery (using Stellar RPC's inclusive `startLedger` and exclusive `endLedger`), and transaction-to-event ledger correlation. Rolling RPC counts are time-windowed observations, not permanent totals.
+- **Local CLI Script (Repository Checkout):**
 
 ```powershell
 node scripts/verify-phase9-testnet-reconciliation.mjs

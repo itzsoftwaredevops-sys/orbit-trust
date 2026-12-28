@@ -16,7 +16,8 @@ ORBIT TRUST strictly separates **on-chain authoritative enforcement** from **off
    - `services/event-indexer`: Replay-safe 5-contract Soroban RPC event indexer (`47` live Testnet events indexed, `0` duplicates on replay).
    - `services/payment-gateway`: Official `@x402/core@2.34.0` + `@x402/stellar@2.34.0` client & self-hosted Testnet facilitator + honest `MppProtocolAdapter`.
    - `packages/sdk` & `packages/api-client`: Typed browser/server TypeScript SDK (`@orbit-trust/sdk@0.8.0-rc.1`).
-   - `apps/dashboard`: Patched Next.js `15.5.31` App Router Dashboard (13 routes, `HttpOnly` cookie auth).
+   - `apps/dashboard`: Patched Next.js `15.5.31` App Router Dashboard (Vercel Hobby at `https://orbit-trust.xyz`) with **11 public routes** (`/`, `/agents`, `/policies`, `/agreements`, `/payments`, `/proofs`, `/reputation`, `/defi`, `/transactions`, `/developers`, `/settings`), `/login` (redirects to `/` in judge mode; 12 App Router pages total), `/api/verify-chain` live Stellar Testnet RPC verifier, and optional client-signed Freighter / Testnet Demo Wallet workflows.
+   - **Hosted Judge Topology (`v1.0.0-rc.3`):** Public dashboard (`https://orbit-trust.xyz`) queries the read-only Fastify judge API on Render Free (`https://api.orbit-trust.xyz/api/v1`, backed by isolated Neon PostgreSQL snapshot `orbit_judge_reader` dated `2026-12-16`; auth/paid/mutating routes return `404 JUDGE_READ_ONLY`), queries live Stellar Testnet RPC directly via `/api/verify-chain`, and keeps all optional wallet signing strictly client-side.
 
 ## 2. End-to-End Sequence
 
