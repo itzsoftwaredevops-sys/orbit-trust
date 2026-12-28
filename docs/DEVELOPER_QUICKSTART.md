@@ -1,6 +1,53 @@
 # ORBIT TRUST — Developer Quickstart
 
-## 1. Prerequisites
+## 0. Immediate Public Testnet API Access (Zero Install)
+
+Query the live, read-only public judge API (`https://api.orbit-trust.xyz/api/v1`) immediately with no API key, wallet, or local database:
+
+```bash
+curl -sS https://api.orbit-trust.xyz/ready
+curl -sS https://api.orbit-trust.xyz/api/v1/health
+curl -sS https://api.orbit-trust.xyz/api/v1/network
+curl -sS https://api.orbit-trust.xyz/api/v1/contracts
+```
+
+> Browser CORS is intentionally restricted to `https://orbit-trust.xyz`; run cross-origin checks from Node.js or `curl`. Render Free may take ~60s to wake after ~15 minutes idle. Auth, paid, and mutating routes intentionally return `404 JUDGE_READ_ONLY`.
+
+### `@orbit-trust/sdk@0.8.0-rc.1` Availability
+
+`@orbit-trust/sdk@0.8.0-rc.1` is **not yet published on the public npm registry**. Build it directly from the monorepo workspace:
+
+```bash
+git clone https://github.com/itzsoftwaredevops-sys/orbit-trust.git
+cd orbit-trust
+npm ci
+npm run build --workspace=@orbit-trust/shared
+npm run build --workspace=@orbit-trust/api-client
+npm run build --workspace=@orbit-trust/sdk
+```
+
+Then query the public read-only API:
+
+```js
+import { OrbitTrust } from '@orbit-trust/sdk';
+
+const orbit = new OrbitTrust({
+  baseUrl: 'https://api.orbit-trust.xyz/api/v1',
+  network: 'stellar:testnet',
+});
+
+const [network, contracts] = await Promise.all([
+  orbit.network.getInfo(),
+  orbit.network.getContracts(),
+]);
+console.log({ network, contracts });
+```
+
+Interactive snippets are also live at [https://orbit-trust.xyz/developers](https://orbit-trust.xyz/developers).
+
+---
+
+## 1. Local Full-Stack Prerequisites
 - Node.js `>= 20` (tested `v24.19.0`), npm `>= 10`
 - Rust stable (`wasm32v1-none` target) & `stellar-cli 30.0.1`
 - PostgreSQL 16+ (via `docker-compose.yml` or local instance)
