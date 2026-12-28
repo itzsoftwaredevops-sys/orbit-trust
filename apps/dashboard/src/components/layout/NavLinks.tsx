@@ -31,10 +31,16 @@ const NAV_ITEMS = [
   { href: '/login', label: 'Sign In', icon: KeyRound },
 ];
 
-export function SidebarNavLinks({ judge }: { judge: boolean }) {
+export function SidebarNavLinks({
+  judge,
+  expanded = true,
+}: {
+  judge: boolean;
+  expanded?: boolean;
+}) {
   const pathname = usePathname();
   return (
-    <nav className="flex-1 space-y-1 px-3 py-4">
+    <nav className="orbit-scroll flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-2.5 py-4">
       {NAV_ITEMS.filter((item) => !judge || item.href !== '/login').map((item) => {
         const Icon = item.icon;
         const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -42,17 +48,25 @@ export function SidebarNavLinks({ judge }: { judge: boolean }) {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+            title={!expanded ? item.label : undefined}
+            aria-label={item.label}
+            className={`flex h-10 items-center rounded-lg text-sm transition-colors ${
+              expanded ? 'gap-3 px-3 justify-start' : 'justify-center px-0'
+            } ${
               active
                 ? 'border border-sky-800/80 bg-sky-950/60 font-medium text-sky-200'
                 : 'border border-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white'
             }`}
           >
             <Icon
-              className={`h-4 w-4 ${active ? 'text-sky-400' : 'text-slate-400'}`}
+              className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-sky-400' : 'text-slate-400'}`}
               aria-hidden="true"
             />
-            <span>{item.label}</span>
+            {expanded ? (
+              <span className="truncate whitespace-nowrap transition-opacity duration-150">
+                {item.label}
+              </span>
+            ) : null}
           </Link>
         );
       })}

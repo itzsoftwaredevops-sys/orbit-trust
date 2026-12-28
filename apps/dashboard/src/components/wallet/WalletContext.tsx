@@ -62,14 +62,7 @@ export interface OnChainCounts {
   verificationCount: number | null;
 }
 
-interface FreighterApi {
-  requestAccess(): Promise<{ address?: string; error?: string }>;
-  getNetworkDetails(): Promise<{ network: string; networkPassphrase: string; error?: string }>;
-  signTransaction(
-    xdr: string,
-    opts: { networkPassphrase: string; address?: string }
-  ): Promise<{ signedTxXdr?: string; error?: string }>;
-}
+export type FreighterModalState = null | 'not-installed' | 'wrong-network' | 'error';
 
 interface LocalEd25519Identity {
   publicKey: string;
@@ -79,6 +72,16 @@ interface LocalEd25519Identity {
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
+const WALLET_PROVIDER_KEY = 'orbit_wallet_provider';
+
+function formatFreighterError(error: unknown, fallback: string): string {
+  if (!error) return fallback;
+  if (typeof error === 'string') return error;
+  if (typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return fallback;
+}
 
 function crc16XModem(bytes: Uint8Array): number {
   let crc = 0x0000;
@@ -179,6 +182,10 @@ async function generateLocalIdentity(): Promise<LocalEd25519Identity> {
   };
 }
 
+async function loadFreighterSdk() {
+  return import('@stellar/freighter-api');
+}
+
 export interface WalletContextValue {
   publicKey: string | null;
   mode: 'freighter' | 'browser-testnet' | null;
@@ -187,12 +194,16 @@ export interface WalletContextValue {
   providerXlmBalance: string | null;
   connecting: boolean;
   walletError: string | null;
+  freighterDetected: boolean | null;
+  freighterModalState: FreighterModalState;
+  freighterNetworkName: string | null;
   onChainCounts: OnChainCounts;
   sessionAgents: SessionAgent[];
   sessionPolicies: SessionPolicy[];
   sessionAgreements: SessionAgreement[];
   sessionTxs: LiveTxReceipt[];
   connectFreighter: () => Promise<void>;
+  closeFreighterModal: () => void;
   createBrowserTestnetWallet: () => Promise<string>;
   ensureProviderWallet: () => Promise<string>;
   fundActiveWallet: () => Promise<void>;
@@ -220,6 +231,8 @@ const WalletContext = createContext<WalletContextValue | null>(null);
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const buyerRef = useRef<LocalEd25519Identity | null>(null);
   const providerRef = useRef<LocalEd25519Identity | null>(null);
+  const activePublicKeyRef = useRef<string | null>(null);
+  const activeModeRef = useRef<'freighter' | 'browser-testnet' | null>(null);
 
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [mode, setMode] = useState<'freighter' | 'browser-testnet' | null>(null);
@@ -228,6 +241,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [providerXlmBalance, setProviderXlmBalance] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [walletError, setWalletError] = useState<string | null>(null);
+
+  const [freighterDetected, setFreighterDetected] = useState<boolean | null>(null);
+  const [freighterModalState, setFreighterModalState] = useState<FreighterModalState>(null);
+  const [freighterNetworkName, setFreighterNetworkName] = useState<string | null>(null);
 
   const [onChainCounts, setOnChainCounts] = useState<OnChainCounts>({
     latestLedger: null,
@@ -241,34 +258,114 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [sessionAgreements, setSessionAgreements] = useState<SessionAgreement[]>([]);
   const [sessionTxs, setSessionTxs] = useState<LiveTxReceipt[]>([]);
 
-  const refreshCounts = useCallback(async (overridePub?: string | null) => {
-    const pub = overridePub === undefined ? publicKey : overridePub;
-    const qs = pub ? `?publicKey=${encodeURIComponent(pub)}` : '';
-    try {
-      const res = await fetch(`/api/soroban/account${qs}`, { cache: 'no-store' });
-      const json = (await res.json()) as {
-        ok: boolean;
-        data?: { counts?: OnChainCounts; account?: { xlmBalance: string } | null };
-      };
-      if (json.ok && json.data) {
-        if (json.data.counts) setOnChainCounts(json.data.counts);
-        if (json.data.account) setXlmBalance(json.data.account.xlmBalance);
+  const refreshCounts = useCallback(
+    async (overridePub?: string | null) => {
+      const pub = overridePub === undefined ? activePublicKeyRef.current : overridePub;
+      const qs = pub ? `?publicKey=${encodeURIComponent(pub)}` : '';
+      try {
+        const res = await fetch(`/api/soroban/account${qs}`, { cache: 'no-store' });
+        const json = (await res.json()) as {
+          ok: boolean;
+          data?: { counts?: OnChainCounts; account?: { xlmBalance: string } | null };
+        };
+        if (json.ok && json.data) {
+          if (json.data.counts) setOnChainCounts(json.data.counts);
+          if (json.data.account) setXlmBalance(json.data.account.xlmBalance);
+        }
+      } catch {
+        // Non-fatal UI refresh failure
       }
-    } catch {
-      // Non-fatal UI refresh failure
-    }
-  }, [publicKey]);
+    },
+    []
+  );
+
+  const closeFreighterModal = useCallback(() => {
+    setFreighterModalState(null);
+  }, []);
+
+  const syncFreighterState = useCallback(
+    async (opts: { restoreSession: boolean }) => {
+      try {
+        const freighter = await loadFreighterSdk();
+        const conn = await freighter.isConnected();
+        const detected = Boolean(conn.isConnected && !conn.error);
+        setFreighterDetected(detected);
+
+        if (!detected) return;
+
+        const isCurrentFreighter = activeModeRef.current === 'freighter';
+        let savedProvider: string | null = null;
+        try {
+          savedProvider = window.localStorage.getItem(WALLET_PROVIDER_KEY);
+        } catch {
+          savedProvider = null;
+        }
+
+        if (!isCurrentFreighter && !(opts.restoreSession && savedProvider === 'freighter')) {
+          return;
+        }
+
+        const allowed = await freighter.isAllowed();
+        if (!allowed.isAllowed || allowed.error) return;
+
+        const addrRes = await freighter.getAddress();
+        if (!addrRes.address || addrRes.error) return;
+
+        const netRes = await freighter.getNetworkDetails();
+        if (netRes.error) return;
+
+        if (netRes.networkPassphrase !== TESTNET_PASSPHRASE) {
+          setFreighterNetworkName(netRes.network || 'Unknown');
+          if (isCurrentFreighter) {
+            setFreighterModalState('wrong-network');
+          }
+          return;
+        }
+
+        setFreighterNetworkName(netRes.network || 'TESTNET');
+        const changed =
+          activePublicKeyRef.current !== addrRes.address ||
+          activeModeRef.current !== 'freighter';
+        buyerRef.current = null;
+        activePublicKeyRef.current = addrRes.address;
+        activeModeRef.current = 'freighter';
+        setPublicKey(addrRes.address);
+        setMode('freighter');
+        if (changed) {
+          await refreshCounts(addrRes.address);
+        }
+      } catch {
+        // Non-fatal background check
+      }
+    },
+    [refreshCounts]
+  );
 
   useEffect(() => {
     void refreshCounts(null);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    void syncFreighterState({ restoreSession: true });
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncFreighterState({ restoreSession: true });
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [refreshCounts, syncFreighterState]);
 
   const refreshBalance = useCallback(async () => {
-    if (publicKey) await refreshCounts(publicKey);
-    if (providerPublicKey) {
+    const activePub = activePublicKeyRef.current;
+    if (activePub) await refreshCounts(activePub);
+    const provPub = providerRef.current?.publicKey ?? providerPublicKey;
+    if (provPub) {
       try {
         const res = await fetch(
-          `/api/soroban/account?publicKey=${encodeURIComponent(providerPublicKey)}`,
+          `/api/soroban/account?publicKey=${encodeURIComponent(provPub)}`,
           { cache: 'no-store' }
         );
         const json = (await res.json()) as {
@@ -282,32 +379,64 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         // ignore
       }
     }
-  }, [publicKey, providerPublicKey, refreshCounts]);
+  }, [providerPublicKey, refreshCounts]);
 
   const connectFreighter = useCallback(async () => {
     setConnecting(true);
     setWalletError(null);
+    setFreighterModalState(null);
     try {
-      const g = globalThis as unknown as { freighterApi?: FreighterApi };
-      if (!g.freighterApi) {
-        throw new Error(
-          'Freighter extension not detected. Install Freighter or click "1-Click Testnet Wallet" to transact immediately with Friendbot XLM.'
-        );
+      const freighter = await loadFreighterSdk();
+      const conn = await freighter.isConnected();
+      const hasExtension = Boolean(conn.isConnected && !conn.error);
+      setFreighterDetected(hasExtension);
+
+      if (!hasExtension) {
+        setFreighterModalState('not-installed');
+        return;
       }
-      const access = await g.freighterApi.requestAccess();
+
+      const access = await freighter.requestAccess();
       if (access.error || !access.address) {
-        throw new Error(access.error ?? 'Freighter access was denied.');
+        const msg = formatFreighterError(access.error, 'Freighter access was denied.');
+        setWalletError(msg);
+        setFreighterModalState('error');
+        return;
       }
-      const net = await g.freighterApi.getNetworkDetails();
+
+      const net = await freighter.getNetworkDetails();
+      if (net.error) {
+        const msg = formatFreighterError(net.error, 'Unable to read Freighter network details.');
+        setWalletError(msg);
+        setFreighterModalState('error');
+        return;
+      }
+
+      setFreighterNetworkName(net.network || 'Unknown');
       if (net.networkPassphrase !== TESTNET_PASSPHRASE) {
-        throw new Error(`Please switch Freighter to Stellar Testnet (current: ${net.network}).`);
+        setFreighterModalState('wrong-network');
+        return;
       }
+
       buyerRef.current = null;
+      activePublicKeyRef.current = access.address;
+      activeModeRef.current = 'freighter';
+      try {
+        window.localStorage.setItem(WALLET_PROVIDER_KEY, 'freighter');
+      } catch {
+        // ignore storage errors
+      }
       setPublicKey(access.address);
       setMode('freighter');
+      setFreighterModalState(null);
       await refreshCounts(access.address);
     } catch (err) {
-      setWalletError(err instanceof Error ? err.message : 'Unable to connect Freighter');
+      const msg = formatFreighterError(
+        err,
+        err instanceof Error ? err.message : 'Unable to connect Freighter'
+      );
+      setWalletError(msg);
+      setFreighterModalState('error');
     } finally {
       setConnecting(false);
     }
@@ -316,6 +445,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const createBrowserTestnetWallet = useCallback(async () => {
     setConnecting(true);
     setWalletError(null);
+    setFreighterModalState(null);
     try {
       const id = await generateLocalIdentity();
       const fundRes = await fetch('/api/soroban/fund-friendbot', {
@@ -332,6 +462,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         throw new Error(fundJson.error?.message ?? 'Friendbot funding failed');
       }
       buyerRef.current = id;
+      activePublicKeyRef.current = id.publicKey;
+      activeModeRef.current = 'browser-testnet';
+      try {
+        window.localStorage.removeItem(WALLET_PROVIDER_KEY);
+      } catch {
+        // ignore storage errors
+      }
       setPublicKey(id.publicKey);
       setMode('browser-testnet');
       setXlmBalance(fundJson.data?.xlmBalance ?? '10000.0000000');
@@ -379,31 +516,45 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const fundActiveWallet = useCallback(async () => {
-    if (!publicKey) return;
+    const pub = activePublicKeyRef.current ?? publicKey;
+    if (!pub) return;
     setConnecting(true);
     setWalletError(null);
     try {
       const res = await fetch('/api/soroban/fund-friendbot', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ publicKey }),
+        body: JSON.stringify({ publicKey: pub }),
       });
-      const json = (await res.json()) as { ok: boolean; data?: { xlmBalance: string }; error?: { message?: string } };
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: { xlmBalance: string };
+        error?: { message?: string };
+      };
       if (!json.ok) throw new Error(json.error?.message ?? 'Friendbot funding failed');
       if (json.data?.xlmBalance) setXlmBalance(json.data.xlmBalance);
+      await refreshCounts(pub);
     } catch (err) {
       setWalletError(err instanceof Error ? err.message : 'Friendbot funding failed');
     } finally {
       setConnecting(false);
     }
-  }, [publicKey]);
+  }, [publicKey, refreshCounts]);
 
   const disconnect = useCallback(() => {
     buyerRef.current = null;
+    activePublicKeyRef.current = null;
+    activeModeRef.current = null;
+    try {
+      window.localStorage.removeItem(WALLET_PROVIDER_KEY);
+    } catch {
+      // ignore storage errors
+    }
     setPublicKey(null);
     setMode(null);
     setXlmBalance(null);
     setWalletError(null);
+    setFreighterModalState(null);
   }, []);
 
   const executeAction = useCallback(
@@ -415,7 +566,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }): Promise<LiveTxReceipt> => {
       setWalletError(null);
       const role = opts.role ?? 'buyer';
-      const sourcePublicKey = role === 'provider' ? providerPublicKey : publicKey;
+      const sourcePublicKey =
+        role === 'provider'
+          ? (providerRef.current?.publicKey ?? providerPublicKey)
+          : (activePublicKeyRef.current ?? publicKey);
+      const currentMode = activeModeRef.current ?? mode;
+
       if (!sourcePublicKey) {
         throw new Error(
           role === 'provider'
@@ -451,17 +607,22 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
       const { preparedXdr, txHashHex, contractId, method } = prepJson.data;
 
-      // 2. Sign strictly inside the user's browser (Freighter OR WebCrypto Ed25519)
+      // 2. Sign strictly inside the user's browser (Freighter SDK OR WebCrypto Ed25519)
       let submitPayload: Record<string, unknown>;
-      if (role === 'buyer' && mode === 'freighter') {
-        const g = globalThis as unknown as { freighterApi?: FreighterApi };
-        if (!g.freighterApi) throw new Error('Freighter wallet disconnected');
-        const signed = await g.freighterApi.signTransaction(preparedXdr, {
+      if (role === 'buyer' && currentMode === 'freighter') {
+        const freighter = await loadFreighterSdk();
+        const net = await freighter.getNetworkDetails();
+        if (net.error || net.networkPassphrase !== TESTNET_PASSPHRASE) {
+          setFreighterNetworkName(net.network || 'Unknown');
+          setFreighterModalState('wrong-network');
+          throw new Error('Freighter must be set to Stellar Testnet before signing.');
+        }
+        const signed = await freighter.signTransaction(preparedXdr, {
           networkPassphrase: TESTNET_PASSPHRASE,
           address: sourcePublicKey,
         });
         if (signed.error || !signed.signedTxXdr) {
-          throw new Error(signed.error ?? 'Transaction rejected in Freighter');
+          throw new Error(formatFreighterError(signed.error, 'Transaction rejected in Freighter'));
         }
         submitPayload = { signedXdr: signed.signedTxXdr };
       } else {
@@ -524,11 +685,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const signBytesEd25519 = useCallback(
     async (message: string, role: 'buyer' | 'provider' = 'buyer') => {
-      const identity = role === 'provider' ? providerRef.current : buyerRef.current;
+      let identity = role === 'provider' ? providerRef.current : buyerRef.current;
+      if (!identity && role === 'buyer' && activeModeRef.current === 'freighter') {
+        // Ephemeral browser-side agent attestation key so Freighter users keep their wallet connected
+        identity = await generateLocalIdentity();
+      }
       if (!identity) {
-        throw new Error(
-          'In-browser Ed25519 signing requires the 1-Click Testnet Wallet (so your browser can sign raw attestations cleanly).'
-        );
+        throw new Error('Please connect a wallet before signing an attestation.');
       }
       const sigBuf = await crypto.subtle.sign(
         { name: 'Ed25519' },
@@ -570,12 +733,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         providerXlmBalance,
         connecting,
         walletError,
+        freighterDetected,
+        freighterModalState,
+        freighterNetworkName,
         onChainCounts,
         sessionAgents,
         sessionPolicies,
         sessionAgreements,
         sessionTxs,
         connectFreighter,
+        closeFreighterModal,
         createBrowserTestnetWallet,
         ensureProviderWallet,
         fundActiveWallet,

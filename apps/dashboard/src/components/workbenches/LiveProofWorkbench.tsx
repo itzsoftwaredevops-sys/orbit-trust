@@ -8,7 +8,6 @@ import { Badge, StellarExplorerLink } from '@/components/ui/Primitives';
 export function LiveProofWorkbench() {
   const {
     publicKey,
-    mode,
     connecting,
     onChainCounts,
     createBrowserTestnetWallet,
@@ -27,7 +26,7 @@ export function LiveProofWorkbench() {
     setResult(null);
     setSubmitting(true);
     try {
-      if (!publicKey || mode !== 'browser-testnet') {
+      if (!publicKey) {
         await createBrowserTestnetWallet();
       }
       const signed = await signBytesEd25519(message, 'buyer');
