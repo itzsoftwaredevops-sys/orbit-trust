@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { LiveEscrowWorkbench } from '@/components/workbenches/LiveEscrowWorkbench';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,8 @@ export default async function AgreementsPage() {
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
+      <LiveEscrowWorkbench />
 
       {contractsRes.data ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0d1424] px-4 py-3 text-xs text-slate-300">

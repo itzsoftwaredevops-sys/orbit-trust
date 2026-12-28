@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { LivePaymentWorkbench } from '@/components/workbenches/LivePaymentWorkbench';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,8 @@ export default async function PaymentsPage() {
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
+      <LivePaymentWorkbench />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card

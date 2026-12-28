@@ -2,6 +2,7 @@ import React from 'react';
 import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { EvidenceIntegrityLab } from '@/components/interactive/EvidenceIntegrityLab';
+import { LiveProofWorkbench } from '@/components/workbenches/LiveProofWorkbench';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,8 @@ export default async function ProofsPage() {
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
+      <LiveProofWorkbench />
 
       <div className="mb-6 rounded-xl border border-slate-800 bg-[#0d1424] px-4 py-3 text-xs text-slate-300">
         <strong className="text-slate-100">Cryptographic Scope Disclosure:</strong> Signature and

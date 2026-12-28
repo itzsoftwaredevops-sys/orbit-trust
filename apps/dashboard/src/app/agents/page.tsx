@@ -1,6 +1,7 @@
 import React from 'react';
 import { getServerOrbitClient, isJudgeMode, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { LiveAgentWorkbench } from '@/components/workbenches/LiveAgentWorkbench';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,8 @@ export default async function AgentsPage() {
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
+      <LiveAgentWorkbench />
 
       <Card
         title={`Verified On-Chain Agents — Historical Testnet (${verifiedAgents.length})`}

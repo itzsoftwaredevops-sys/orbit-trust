@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   poweredByHeader: false,
+  serverExternalPackages: ['@stellar/stellar-sdk'],
   transpilePackages: ['@orbit-trust/sdk', '@orbit-trust/api-client', '@orbit-trust/shared'],
   async headers() {
     return [

@@ -2,6 +2,7 @@ import React from 'react';
 import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { PolicyGuardrailPlayground } from '@/components/interactive/PolicyGuardrailPlayground';
+import { LivePolicyWorkbench } from '@/components/workbenches/LivePolicyWorkbench';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +55,8 @@ export default async function PoliciesPage() {
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
+      <LivePolicyWorkbench />
 
       {contractsRes.data ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0d1424] px-4 py-3 text-xs text-slate-300">

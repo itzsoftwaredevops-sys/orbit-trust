@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { LiveReputationLookup } from '@/components/workbenches/LiveReputationLookup';
 import { Badge, Card, EmptyState, MetricCard, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,8 @@ export default async function ReputationPage() {
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
+      <LiveReputationLookup />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard

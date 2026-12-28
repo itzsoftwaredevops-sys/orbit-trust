@@ -1,6 +1,7 @@
 import React from 'react';
 import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { LiveSessionTxFeed } from '@/components/workbenches/LiveSessionTxFeed';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,8 @@ export default async function TransactionsPage() {
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
+
+      <LiveSessionTxFeed />
 
       <Card
         title="Verified Historical Soroban Contract Events (2026-12-16)"

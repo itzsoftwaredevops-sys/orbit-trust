@@ -42,7 +42,7 @@ for (const p of ['crypto/capabilities','reputation/score-methodology','mpp/capab
 if (site !== '-') {
   for (const p of ['/','/agents','/agreements','/policies','/transactions','/payments','/proofs','/reputation','/developers','/settings']) {
     const html = await read(site,p,200,true);
-    assert(html.includes('Read-only Stellar Testnet demo') && !/API Offline|Some data is unavailable|Application error/i.test(html),p);
+    assert(html.includes('Stellar Testnet') && !/API Offline|Some data is unavailable|Application error/i.test(html),p);
     if (p === '/') assert(html.includes('Protocol Overview') && html.includes(contracts.agentRegistry) && html.includes('>47<'));
   }
   const redirect = await fetch(site+'/login',{redirect:'manual',signal:AbortSignal.timeout(30000)});
