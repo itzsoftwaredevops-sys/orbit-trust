@@ -707,11 +707,36 @@ async function simulateRead(contractId: string, method: string, args: xdr.ScVal[
   return serializeScValSafe(scValToNative(sim.result.retval));
 }
 
+export function parseValidCounter(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  }
+  if (typeof value === 'bigint') {
+    return value >= 0n && value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : null;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!NON_NEG_INT_RE.test(trimmed)) return null;
+    try {
+      const big = BigInt(trimmed);
+      return big >= 0n && big <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(big) : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function getLiveOnChainCounts(): Promise<{
   latestLedger: number | null;
   agentCount: number | null;
   agreementCount: number | null;
   verificationCount: number | null;
+  errors?: {
+    agentCount?: string;
+    agreementCount?: string;
+    verificationCount?: string;
+  };
 }> {
   const server = getRpcServer();
   const [health, agents, agreements, proofs] = await Promise.allSettled([
@@ -720,11 +745,54 @@ export async function getLiveOnChainCounts(): Promise<{
     simulateRead(TESTNET_CONTRACTS.trustEscrow, 'get_agreement_count'),
     simulateRead(TESTNET_CONTRACTS.proofVerifier, 'get_verification_count'),
   ]);
+
+  const errors: {
+    agentCount?: string;
+    agreementCount?: string;
+    verificationCount?: string;
+  } = {};
+
+  const latestLedger =
+    health.status === 'fulfilled' &&
+    typeof health.value.latestLedger === 'number' &&
+    Number.isSafeInteger(health.value.latestLedger) &&
+    health.value.latestLedger > 0
+      ? health.value.latestLedger
+      : null;
+
+  let agentCount: number | null = null;
+  if (agents.status === 'fulfilled') {
+    agentCount = parseValidCounter(agents.value);
+    if (agentCount === null) errors.agentCount = 'Malformed AgentRegistry counter value';
+  } else {
+    errors.agentCount =
+      agents.reason instanceof Error ? agents.reason.message : 'AgentRegistry lookup failed';
+  }
+
+  let agreementCount: number | null = null;
+  if (agreements.status === 'fulfilled') {
+    agreementCount = parseValidCounter(agreements.value);
+    if (agreementCount === null) errors.agreementCount = 'Malformed TrustEscrow counter value';
+  } else {
+    errors.agreementCount =
+      agreements.reason instanceof Error ? agreements.reason.message : 'TrustEscrow lookup failed';
+  }
+
+  let verificationCount: number | null = null;
+  if (proofs.status === 'fulfilled') {
+    verificationCount = parseValidCounter(proofs.value);
+    if (verificationCount === null) errors.verificationCount = 'Malformed ProofVerifier counter value';
+  } else {
+    errors.verificationCount =
+      proofs.reason instanceof Error ? proofs.reason.message : 'ProofVerifier lookup failed';
+  }
+
   return {
-    latestLedger: health.status === 'fulfilled' ? health.value.latestLedger : null,
-    agentCount: agents.status === 'fulfilled' ? Number(agents.value) : null,
-    agreementCount: agreements.status === 'fulfilled' ? Number(agreements.value) : null,
-    verificationCount: proofs.status === 'fulfilled' ? Number(proofs.value) : null,
+    latestLedger,
+    agentCount,
+    agreementCount,
+    verificationCount,
+    ...(Object.keys(errors).length > 0 ? { errors } : {}),
   };
 }
 
