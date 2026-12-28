@@ -706,7 +706,8 @@ export async function runChainVerification(
               }
             : {
                 startLedger: chunkStart,
-                endLedger: chunkEnd,
+                // Stellar RPC getEvents treats startLedger as inclusive and endLedger as exclusive.
+                endLedger: chunkEnd + 1,
                 filters: [{ type: 'contract', contractIds }],
                 pagination: { limit: disc.pageLimit },
               };
@@ -719,10 +720,17 @@ export async function runChainVerification(
           chunkPages += 1;
 
           const events = Array.isArray(evRes?.events) ? evRes.events : [];
+          let exceededChunkUpperBound = false;
           for (const ev of events) {
             if (!ev || typeof ev !== 'object') {
               rejectedEventsCount += 1;
               continue;
+            }
+            // Cursor-based pagination omits startLedger/endLedger and may advance into a
+            // newer chunk already scanned; stop this chunk cleanly without rejecting or duplicating.
+            if (cursor && isPositiveSafeInt(ev.ledger) && ev.ledger > chunkEnd) {
+              exceededChunkUpperBound = true;
+              break;
             }
             const normalizedHash = normalizeHex64(ev.txHash);
             const contractName = ORBIT_CONTRACT_MAP[ev.contractId];
@@ -745,6 +753,10 @@ export async function runChainVerification(
             }
 
             discoveredByTx.set(normalizedHash, { ev, topic, txHash: normalizedHash });
+          }
+
+          if (exceededChunkUpperBound) {
+            break;
           }
 
           const nextCursor =

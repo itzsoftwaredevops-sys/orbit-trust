@@ -70,6 +70,23 @@ const FAILING_API = async () => {
   throw new Error('API unreachable');
 };
 
+/**
+ * Enforces real Stellar RPC getEvents boundary semantics:
+ * startLedger is inclusive, endLedger is exclusive, and cursor pagination
+ * must omit both startLedger and endLedger.
+ */
+function filterEventsByRpcRange(events, params) {
+  if (params?.pagination?.cursor) {
+    assert.equal(params.startLedger, undefined, 'cursor request must omit startLedger');
+    assert.equal(params.endLedger, undefined, 'cursor request must omit endLedger');
+    return events;
+  }
+  assert.equal(typeof params.startLedger, 'number', 'range request requires startLedger');
+  assert.equal(typeof params.endLedger, 'number', 'range request requires endLedger');
+  assert.equal(params.endLedger > params.startLedger, true, 'exclusive endLedger must exceed startLedger');
+  return events.filter((ev) => ev.ledger >= params.startLedger && ev.ledger < params.endLedger);
+}
+
 // ---------- Workstream 1: Frictionless Judge Onboarding ----------
 test('SpotlightTour is strictly user-triggered (no auto-launch) and accessible', () => {
   const src = readFileSync('apps/dashboard/src/components/guide/SpotlightTour.tsx', 'utf8');
@@ -417,13 +434,11 @@ test('09. Invalid transaction hash is rejected during discovery', async () => {
       if (method === 'getHealth') return BASE_HEALTH;
       if (method === 'getNetwork') return BASE_NET;
       if (method === 'getEvents') {
-        if (params?.endLedger !== BASE_HEALTH.latestLedger) return { events: [] };
-        return {
-          events: [
-            { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485990, txHash: 'not-a-hex-hash', topic: [encTopic('agent_registered')] },
-            { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485990, txHash: 'z'.repeat(64), topic: [encTopic('agent_registered')] },
-          ],
-        };
+        const chunkEvents = [
+          { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485990, txHash: 'not-a-hex-hash', topic: [encTopic('agent_registered')] },
+          { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485990, txHash: 'z'.repeat(64), topic: [encTopic('agent_registered')] },
+        ];
+        return { events: filterEventsByRpcRange(chunkEvents, params) };
       }
       return {};
     },
@@ -441,15 +456,13 @@ test('10. Unrecognized contract and spoofed/diagnostic topics are rejected', asy
       if (method === 'getHealth') return BASE_HEALTH;
       if (method === 'getNetwork') return BASE_NET;
       if (method === 'getEvents') {
-        if (params?.endLedger !== BASE_HEALTH.latestLedger) return { events: [] };
-        return {
-          events: [
-            { type: 'contract', contractId: 'CUNRELATEDCONTRACT123', ledger: 6485995, txHash: '1'.repeat(64), topic: [encTopic('agent_registered')] },
-            { type: 'diagnostic', contractId: AGENT_REGISTRY_ID, ledger: 6485994, txHash: '2'.repeat(64), topic: [encTopic('agent_registered')] },
-            { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485993, txHash: '3'.repeat(64), topic: [encTopic('fn_call')] },
-            { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485992, txHash: '4'.repeat(64), topic: [encTopic('proof_verified')] }, // wrong contract topic
-          ],
-        };
+        const chunkEvents = [
+          { type: 'contract', contractId: 'CUNRELATEDCONTRACT123', ledger: 6485995, txHash: '1'.repeat(64), topic: [encTopic('agent_registered')] },
+          { type: 'diagnostic', contractId: AGENT_REGISTRY_ID, ledger: 6485994, txHash: '2'.repeat(64), topic: [encTopic('agent_registered')] },
+          { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485993, txHash: '3'.repeat(64), topic: [encTopic('fn_call')] },
+          { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6485992, txHash: '4'.repeat(64), topic: [encTopic('proof_verified')] }, // wrong contract topic
+        ];
+        return { events: filterEventsByRpcRange(chunkEvents, params) };
       }
       return {};
     },
@@ -468,13 +481,11 @@ test('11. Failed contract execution event and FAILED tx lookup are handled stric
       if (method === 'getHealth') return BASE_HEALTH;
       if (method === 'getNetwork') return BASE_NET;
       if (method === 'getEvents') {
-        if (params?.endLedger !== BASE_HEALTH.latestLedger) return { events: [] };
-        return {
-          events: [
-            { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485995, txHash: '6'.repeat(64), inSuccessfulContractCall: false, topic: [encTopic('escrow_funded')] },
-            { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485994, txHash: okHash, inSuccessfulContractCall: true, topic: [encTopic('escrow_funded')] },
-          ],
-        };
+        const chunkEvents = [
+          { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485995, txHash: '6'.repeat(64), inSuccessfulContractCall: false, topic: [encTopic('escrow_funded')] },
+          { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485994, txHash: okHash, inSuccessfulContractCall: true, topic: [encTopic('escrow_funded')] },
+        ];
+        return { events: filterEventsByRpcRange(chunkEvents, params) };
       }
       if (method === 'getTransaction' && params.hash === okHash) {
         return { status: 'FAILED', ledger: 6485994 };
@@ -498,14 +509,12 @@ test('12. Duplicate events for the same txHash are deduplicated and counted', as
       if (method === 'getHealth') return BASE_HEALTH;
       if (method === 'getNetwork') return BASE_NET;
       if (method === 'getEvents') {
-        if (params?.endLedger !== BASE_HEALTH.latestLedger) return { events: [] };
-        return {
-          events: [
-            { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485990, txHash: hash, topic: [encTopic('escrow_funded')] },
-            { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485990, txHash: hash, topic: [encTopic('execution_started')] },
-            { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485990, txHash: hash.toUpperCase(), topic: [encTopic('payment_released')] },
-          ],
-        };
+        const chunkEvents = [
+          { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485990, txHash: hash, topic: [encTopic('escrow_funded')] },
+          { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485990, txHash: hash, topic: [encTopic('execution_started')] },
+          { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485990, txHash: hash.toUpperCase(), topic: [encTopic('payment_released')] },
+        ];
+        return { events: filterEventsByRpcRange(chunkEvents, params) };
       }
       if (method === 'getTransaction') return { status: 'SUCCESS', ledger: 6485990 };
       return {};
@@ -841,4 +850,187 @@ test('25. Cache freshness, TTL expiry, cooldown throttling, and manual refresh w
   assert.equal(slowCalls, 1);
   assert.equal(s2.cache.cached, true);
   assert.equal(s2.cache.throttledForceRefresh, true);
+});
+
+// ---------- Phase 14.5.4 — Exclusive Stellar RPC endLedger Boundary Tests ----------
+
+test('26. Mandatory 4-event boundary fixture discovers latest and adjacent chunk boundary events once', async () => {
+  const events = [
+    { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6486000, txHash: 'a'.repeat(64), topic: [encTopic('escrow_funded')] },
+    { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485999, txHash: 'b'.repeat(64), topic: [encTopic('execution_started')] },
+    { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6476000, txHash: 'c'.repeat(64), topic: [encTopic('evidence_submitted')] },
+    { type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6475999, txHash: 'd'.repeat(64), topic: [encTopic('delivery_approved')] },
+  ];
+  const calls = [];
+  const report = await runChainVerification({
+    apiV1Base: 'https://api.orbit-trust.xyz/api/v1',
+    readContractState: BASE_COUNTS,
+    fetchJson: HEALTHY_API,
+    discovery: { chunkLedgerSpan: 10000, maxChunks: 2, pageLimit: 50, maxPagesPerChunk: 2, maxTotalPages: 4, maxResults: 6 },
+    rpcCall: async (method, params) => {
+      if (method === 'getHealth') {
+        return { status: 'healthy', latestLedger: 6486000, oldestLedger: 6365041, ledgerRetentionWindow: 120960 };
+      }
+      if (method === 'getNetwork') return BASE_NET;
+      if (method === 'getEvents') {
+        calls.push({ startLedger: params.startLedger, endLedger: params.endLedger });
+        return { events: filterEventsByRpcRange(events, params) };
+      }
+      if (method === 'getTransaction') {
+        const hit = events.find((e) => e.txHash === params.hash);
+        return { status: 'SUCCESS', ledger: hit.ledger, txHash: hit.txHash };
+      }
+      return {};
+    },
+  });
+
+  // Adjacent chunks cover [6476001..6486000] and [6466001..6476000] with exclusive upper bounds
+  assert.deepEqual(calls, [
+    { startLedger: 6476001, endLedger: 6486001 },
+    { startLedger: 6466001, endLedger: 6476001 },
+  ]);
+  assert.deepEqual(
+    report.recentActivity.map((r) => r.ledger),
+    [6486000, 6485999, 6476000, 6475999]
+  );
+  assert.equal(report.recentActivity.every((r) => r.verificationState === 'VERIFIED_LIVE'), true);
+  assert.equal(report.recentActivityMeta.uniqueTransactionsDiscovered, 4);
+  assert.equal(report.recentActivityMeta.duplicateEventsSkipped, 0);
+  assert.equal(report.recentActivityMeta.ledgersScanned, 20000);
+  assert.equal(report.recentActivityMeta.coveredFullRetentionWindow, false);
+});
+
+test('27. Oldest available ledger event is discovered when bounded scan reaches oldestLedger', async () => {
+  const oldestHash = 'e'.repeat(64);
+  const events = [
+    { type: 'contract', contractId: AGENT_REGISTRY_ID, ledger: 6365041, txHash: oldestHash, topic: [encTopic('agent_registered')] },
+  ];
+  const calls = [];
+  const report = await runChainVerification({
+    apiV1Base: 'https://api.orbit-trust.xyz/api/v1',
+    readContractState: BASE_COUNTS,
+    fetchJson: HEALTHY_API,
+    discovery: { chunkLedgerSpan: 1000, maxChunks: 3, pageLimit: 50, maxPagesPerChunk: 1, maxTotalPages: 3, maxResults: 6 },
+    rpcCall: async (method, params) => {
+      if (method === 'getHealth') {
+        return { status: 'healthy', latestLedger: 6367500, oldestLedger: 6365041, ledgerRetentionWindow: 3000 };
+      }
+      if (method === 'getNetwork') return BASE_NET;
+      if (method === 'getEvents') {
+        calls.push({ startLedger: params.startLedger, endLedger: params.endLedger });
+        return { events: filterEventsByRpcRange(events, params) };
+      }
+      if (method === 'getTransaction') {
+        return { status: 'SUCCESS', ledger: 6365041, txHash: oldestHash };
+      }
+      return {};
+    },
+  });
+
+  assert.deepEqual(calls, [
+    { startLedger: 6366501, endLedger: 6367501 },
+    { startLedger: 6365501, endLedger: 6366501 },
+    { startLedger: 6365041, endLedger: 6365501 },
+  ]);
+  assert.deepEqual(report.recentActivity.map((r) => r.ledger), [6365041]);
+  assert.equal(report.recentActivityMeta.ledgersScanned, 6367500 - 6365041 + 1);
+  assert.equal(report.recentActivityMeta.coveredFullRetentionWindow, true);
+});
+
+test('28. Single-ledger retention window sends startLedger=L, endLedger=L+1 and ledgersScanned=1', async () => {
+  const onlyLedger = 6486000;
+  const hash = 'f'.repeat(64);
+  const events = [
+    { type: 'contract', contractId: PROOF_VERIFIER_ID, ledger: onlyLedger, txHash: hash, topic: [encTopic('proof_verified')] },
+  ];
+  const calls = [];
+  const report = await runChainVerification({
+    apiV1Base: 'https://api.orbit-trust.xyz/api/v1',
+    readContractState: BASE_COUNTS,
+    fetchJson: HEALTHY_API,
+    rpcCall: async (method, params) => {
+      if (method === 'getHealth') {
+        return { status: 'healthy', latestLedger: onlyLedger, oldestLedger: onlyLedger, ledgerRetentionWindow: 1 };
+      }
+      if (method === 'getNetwork') return BASE_NET;
+      if (method === 'getEvents') {
+        calls.push({ startLedger: params.startLedger, endLedger: params.endLedger });
+        return { events: filterEventsByRpcRange(events, params) };
+      }
+      if (method === 'getTransaction') {
+        return { status: 'SUCCESS', ledger: onlyLedger, txHash: hash };
+      }
+      return {};
+    },
+  });
+
+  assert.deepEqual(calls, [{ startLedger: onlyLedger, endLedger: onlyLedger + 1 }]);
+  assert.deepEqual(report.recentActivity.map((r) => r.ledger), [onlyLedger]);
+  assert.equal(report.recentActivityMeta.ledgersScanned, 1);
+  assert.equal(report.recentActivityMeta.coveredFullRetentionWindow, true);
+});
+
+test('29. Cursor pagination omits ledger bounds and stops cleanly when cursor advances past chunkEnd', async () => {
+  const seenParams = [];
+  const report = await runChainVerification({
+    apiV1Base: 'https://api.orbit-trust.xyz/api/v1',
+    readContractState: BASE_COUNTS,
+    fetchJson: HEALTHY_API,
+    discovery: { chunkLedgerSpan: 1000, maxChunks: 2, pageLimit: 1, maxPagesPerChunk: 2, maxTotalPages: 4, maxResults: 6 },
+    rpcCall: async (method, params) => {
+      if (method === 'getHealth') {
+        return { status: 'healthy', latestLedger: 6486000, oldestLedger: 6480000, ledgerRetentionWindow: 6001 };
+      }
+      if (method === 'getNetwork') return BASE_NET;
+      if (method === 'getEvents') {
+        seenParams.push(params);
+        if (params.startLedger === 6485001) {
+          assert.equal(params.endLedger, 6486001);
+          return {
+            events: [{ type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6486000, txHash: '1'.repeat(64), topic: [encTopic('escrow_funded')] }],
+            cursor: 'c-newer-done',
+          };
+        }
+        if (params.pagination?.cursor === 'c-newer-done') {
+          assert.equal(params.startLedger, undefined);
+          assert.equal(params.endLedger, undefined);
+          return { events: [], cursor: 'c-newer-done' };
+        }
+        if (params.startLedger === 6484001) {
+          assert.equal(params.endLedger, 6485001);
+          return {
+            events: [{ type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6485000, txHash: '2'.repeat(64), topic: [encTopic('execution_started')] }],
+            cursor: 'c-crosses-upper',
+          };
+        }
+        if (params.pagination?.cursor === 'c-crosses-upper') {
+          // Strict check: cursor call omits startLedger/endLedger
+          assert.equal(params.startLedger, undefined);
+          assert.equal(params.endLedger, undefined);
+          // Simulates Soroban RPC advancing into ledger 6486000 from already-scanned newer chunk
+          return {
+            events: [{ type: 'contract', contractId: TRUST_ESCROW_ID, ledger: 6486000, txHash: '1'.repeat(64), topic: [encTopic('escrow_funded')] }],
+            cursor: 'c-past-end',
+          };
+        }
+        return { events: [] };
+      }
+      if (method === 'getTransaction') {
+        const ledger = params.hash === '1'.repeat(64) ? 6486000 : 6485000;
+        return { status: 'SUCCESS', ledger, txHash: params.hash };
+      }
+      return {};
+    },
+  });
+
+  assert.deepEqual(report.recentActivity.map((r) => r.ledger), [6486000, 6485000]);
+  assert.equal(report.recentActivityMeta.rejectedEventsCount, 0);
+  assert.equal(report.recentActivityMeta.duplicateEventsSkipped, 0);
+  assert.equal(report.recentActivityMeta.paginationTruncated, false);
+  assert.equal(report.recentActivityMeta.ledgersScanned, 2000);
+  // Confirm cursor request omitted both startLedger and endLedger
+  const cursorCall = seenParams.find((p) => p.pagination?.cursor === 'c-crosses-upper');
+  assert.ok(cursorCall);
+  assert.equal('startLedger' in cursorCall, false);
+  assert.equal('endLedger' in cursorCall, false);
 });
