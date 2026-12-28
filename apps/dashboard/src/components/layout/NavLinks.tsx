@@ -4,12 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { triggerGuidedTour } from '@/components/guide/SpotlightTour';
 import {
   Activity,
   ArrowLeftRight,
   Award,
   Bot,
   Code2,
+  Compass,
   CreditCard,
   FileCheck2,
   Home,
@@ -219,7 +221,18 @@ export function MobileDrawer({
           })}
         </nav>
 
-        <div className="shrink-0 border-t border-slate-800 p-4">
+        <div className="shrink-0 space-y-2.5 border-t border-slate-800 p-4">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              triggerGuidedTour();
+            }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-sky-700/70 bg-sky-950/40 px-3 py-2 text-xs font-medium text-sky-200 transition-colors hover:border-sky-500 hover:bg-sky-900/50"
+          >
+            <Compass className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+            Take a Guided Tour
+          </button>
           <div className="flex items-center justify-between text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />

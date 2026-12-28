@@ -1,9 +1,17 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+
+export const OPEN_TOUR_EVENT = 'orbit:open-tour';
+
+export function triggerGuidedTour(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(OPEN_TOUR_EVENT));
+  }
+}
 
 interface SpotlightStep {
   selector: string;
@@ -14,41 +22,41 @@ interface SpotlightStep {
 const ROUTE_TOURS: Record<string, SpotlightStep[]> = {
   '/': [
     {
-      selector: '[data-tour="connect-wallet"]',
-      title: 'Connect Your Wallet',
-      body: 'Install or connect Freighter, or launch a 1-Click Testnet Sandbox Wallet funded with 10,000 free XLM. On mobile, connecting unlocks the bottom navigation bar.',
-    },
-    {
-      selector: '[data-tour="launch-escrow"]',
-      title: 'Open Live Escrow Studio',
-      body: 'Run the full 6-stage conditional escrow on Stellar Testnet where XLM releases only after evidence verification and buyer approval.',
+      selector: '[data-tour="explore-demo"]',
+      title: 'Explore Without a Wallet',
+      body: 'Jump straight into the interactive 7-stage ResearchBot to DataAgent walkthrough covering Identity, Policy, Escrow, Evidence, Proofs, x402, and Reputation. No wallet is required.',
     },
     {
       selector: '[data-tour="verify-chain"]',
-      title: 'Verify Everything On-Chain',
-      body: 'Run live read-only Soroban RPC checks against Protocol 30 contracts and compare historical 2026-12-16 settlement evidence.',
+      title: 'Verify Independently On-Chain',
+      body: 'Run live read-only Soroban RPC checks covering network health, recent verified contract activity, live contract state, and archived historical milestones.',
+    },
+    {
+      selector: '[data-tour="connect-wallet-hero"]',
+      title: 'Connect Only When Signing',
+      body: 'When you are ready to submit a live Stellar Testnet transaction, connect Freighter or create a Testnet Demo Wallet using demonstration funds with no real-world monetary value.',
     },
   ],
   '/defi': [
     {
       selector: '[data-tour="defi-flip"]',
       title: 'Flip Swap Pair',
-      body: 'Switch seamlessly between swapping XLM to Testnet USDC or USDC back to XLM on Stellar’s native DEX.',
+      body: 'Switch between swapping XLM to Testnet USDC or USDC back to XLM on Stellar Testnet’s native DEX.',
     },
     {
       selector: '[data-tour="defi-quote"]',
       title: 'Real-Time SDEX Quote',
-      body: 'Live strict-send output quoted directly from Horizon Testnet — showing exact minimum received, hops, and automatic USDC trustline bundling.',
+      body: 'Live strict-send output quoted directly from Horizon Testnet — showing minimum received, path hops, and automatic USDC trustline bundling.',
     },
     {
       selector: '[data-tour="defi-policy"]',
       title: 'Agent Policy Guardrails',
-      body: 'Set a maximum per-swap XLM cap and slippage limit. Any swap exceeding your cap is blocked before signing.',
+      body: 'Set a maximum per-swap XLM cap and slippage limit. Swaps exceeding your cap are blocked before signing.',
     },
     {
       selector: '[data-tour="defi-swap-btn"]',
       title: 'Execute Atomic Swap',
-      body: 'Signs inside Freighter or your Testnet Sandbox Wallet and settles directly on Stellar Testnet in ~5 seconds.',
+      body: 'Requires a connected wallet to sign inside Freighter or your Testnet Demo Wallet. Demonstration Testnet funds have no real-world monetary value.',
     },
   ],
   '/agreements': [
@@ -60,7 +68,7 @@ const ROUTE_TOURS: Record<string, SpotlightStep[]> = {
     {
       selector: '[data-tour="escrow-amount"]',
       title: 'Lock Escrow Amount',
-      body: 'Choose how many Testnet XLM TrustEscrow holds in custody until delivery is approved by the buyer.',
+      body: 'Choose how many Testnet XLM TrustEscrow holds in custody until independent buyer approval.',
     },
     {
       selector: '[data-tour="escrow-create-btn"]',
@@ -77,14 +85,14 @@ const ROUTE_TOURS: Record<string, SpotlightStep[]> = {
     {
       selector: '[data-tour="agent-register-btn"]',
       title: 'Register On-Chain',
-      body: 'Submits a real AgentRegistry.register_agent transaction on Stellar Testnet.',
+      body: 'Submits a real AgentRegistry.register_agent transaction on Stellar Testnet once your wallet is connected.',
     },
   ],
   '/policies': [
     {
       selector: '[data-tour="policy-caps"]',
       title: 'Set Spending Limits',
-      body: 'Bound the maximum XLM an agent can spend per transaction and cumulatively over time.',
+      body: 'Bound the maximum Testnet XLM an agent can spend per transaction and cumulatively over time.',
     },
     {
       selector: '[data-tour="policy-deploy-btn"]',
@@ -121,14 +129,29 @@ function storageKey(pathname: string): string {
   return `orbit_spotlight_seen_${pathname}`;
 }
 
+function safeMarkSeen(pathname: string): void {
+  try {
+    window.localStorage.setItem(storageKey(pathname), '1');
+  } catch {
+    // Gracefully handle unavailable or restricted localStorage
+  }
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function SpotlightTour() {
   const pathname = usePathname();
-  const steps = ROUTE_TOURS[pathname] ?? null;
+  const rawSteps = ROUTE_TOURS[pathname] ?? null;
 
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(false);
+  const [activeSteps, setActiveSteps] = useState<SpotlightStep[]>([]);
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState<TargetRect | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -137,41 +160,34 @@ export function SpotlightTour() {
   const dismiss = useCallback(() => {
     setActive(false);
     setRect(null);
-    try {
-      window.localStorage.setItem(storageKey(pathname), '1');
-    } catch {
-      // ignore storage errors
-    }
+    safeMarkSeen(pathname);
   }, [pathname]);
 
-  // Activate automatically on first visit to a tour-enabled route
+  // Close tour on route change; NEVER auto-launch on mount or first visit
   useEffect(() => {
     setActive(false);
     setStepIdx(0);
     setRect(null);
-    if (!steps || steps.length === 0) return;
+  }, [pathname]);
 
-    let seen = false;
-    try {
-      seen = window.localStorage.getItem(storageKey(pathname)) === '1';
-    } catch {
-      seen = false;
-    }
-    if (seen) return;
-
-    const timer = window.setTimeout(() => {
-      const firstEl = document.querySelector(steps[0].selector);
-      if (firstEl) {
-        setActive(true);
-      }
-    }, 450);
-
-    return () => window.clearTimeout(timer);
-  }, [pathname, steps]);
+  // Strictly user-triggered via "Take a Guided Tour"
+  useEffect(() => {
+    const onOpen = () => {
+      const candidateSteps = (rawSteps ?? []).filter((s) =>
+        Boolean(document.querySelector(s.selector))
+      );
+      if (candidateSteps.length === 0) return;
+      setActiveSteps(candidateSteps);
+      setStepIdx(0);
+      setActive(true);
+    };
+    window.addEventListener(OPEN_TOUR_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_TOUR_EVENT, onOpen);
+  }, [rawSteps]);
 
   const measureCurrentTarget = useCallback(() => {
-    if (!active || !steps) return;
-    const step = steps[stepIdx];
+    if (!active || activeSteps.length === 0) return;
+    const step = activeSteps[stepIdx];
     if (!step) return;
     const el = document.querySelector(step.selector) as HTMLElement | null;
     if (!el) return;
@@ -184,18 +200,23 @@ export function SpotlightTour() {
       vw: window.innerWidth,
       vh: window.innerHeight,
     });
-  }, [active, steps, stepIdx]);
+  }, [active, activeSteps, stepIdx]);
 
-  // Scroll target into view and track position on resize / inner-container scroll
+  // Scroll target into view, manage focus, track rect, and support keyboard navigation
   useEffect(() => {
-    if (!active || !steps) return;
-    const step = steps[stepIdx];
+    if (!active || activeSteps.length === 0) return;
+    const step = activeSteps[stepIdx];
     if (!step) return;
     const el = document.querySelector(step.selector) as HTMLElement | null;
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      el.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'center',
+        inline: 'nearest',
+      });
     }
     measureCurrentTarget();
+    dialogRef.current?.focus();
 
     const onChange = () => measureCurrentTarget();
     window.addEventListener('resize', onChange);
@@ -204,7 +225,15 @@ export function SpotlightTour() {
     const stopSettle = window.setTimeout(() => window.clearInterval(settle), 1000);
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') dismiss();
+      if (e.key === 'Escape') {
+        dismiss();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setStepIdx((i) => Math.max(0, i - 1));
+      }
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -215,18 +244,17 @@ export function SpotlightTour() {
       window.clearInterval(settle);
       window.clearTimeout(stopSettle);
     };
-  }, [active, steps, stepIdx, measureCurrentTarget, dismiss]);
+  }, [active, activeSteps, stepIdx, measureCurrentTarget, dismiss]);
 
-  if (!mounted || !active || !steps || !rect) return null;
+  if (!mounted || !active || activeSteps.length === 0 || !rect) return null;
 
-  const step = steps[stepIdx];
-  const isLast = stepIdx === steps.length - 1;
+  const step = activeSteps[stepIdx];
+  const isLast = stepIdx === activeSteps.length - 1;
   const rightEdge = Math.min(rect.vw, rect.left + rect.width);
   const bottomEdge = Math.min(rect.vh, rect.top + rect.height);
 
-  // Position coachmark card cleanly below (or above if near bottom) and clamped horizontally
-  const cardWidth = Math.min(340, rect.vw - 24);
-  const estimatedCardHeight = 165;
+  const cardWidth = Math.min(350, rect.vw - 24);
+  const estimatedCardHeight = 180;
   const placeBelow = bottomEdge + 16 + estimatedCardHeight < rect.vh || rect.top < 170;
   const cardTop = placeBelow
     ? Math.min(rect.vh - estimatedCardHeight - 12, bottomEdge + 14)
@@ -235,11 +263,10 @@ export function SpotlightTour() {
   const cardLeft = Math.max(12, Math.min(rect.vw - cardWidth - 12, preferredLeft));
 
   const maskClass =
-    'fixed z-[60] bg-[#030712]/72 backdrop-blur-[5px] transition-all duration-200 ease-out';
+    'fixed z-[60] bg-[#030712]/72 backdrop-blur-[5px] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out';
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-labelledby="spotlight-tour-title">
-      {/* 4 blurred dark panels leave ONLY the target element crisp & unblurred */}
+    <div role="presentation">
       <div
         className={maskClass}
         style={{ top: 0, left: 0, right: 0, height: rect.top }}
@@ -252,19 +279,28 @@ export function SpotlightTour() {
       />
       <div
         className={maskClass}
-        style={{ top: rect.top, left: 0, width: rect.left, height: Math.max(0, bottomEdge - rect.top) }}
+        style={{
+          top: rect.top,
+          left: 0,
+          width: rect.left,
+          height: Math.max(0, bottomEdge - rect.top),
+        }}
         onClick={dismiss}
       />
       <div
         className={maskClass}
-        style={{ top: rect.top, left: rightEdge, right: 0, height: Math.max(0, bottomEdge - rect.top) }}
+        style={{
+          top: rect.top,
+          left: rightEdge,
+          right: 0,
+          height: Math.max(0, bottomEdge - rect.top),
+        }}
         onClick={dismiss}
       />
 
-      {/* Glowing highlight ring around the exact unblurred target */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed z-[61] rounded-xl ring-2 ring-sky-400 shadow-[0_0_28px_rgba(56,189,248,0.45)] transition-all duration-200 ease-out"
+        className="pointer-events-none fixed z-[61] rounded-xl ring-2 ring-sky-400 shadow-[0_0_28px_rgba(56,189,248,0.45)] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out"
         style={{
           top: rect.top,
           left: rect.left,
@@ -273,9 +309,13 @@ export function SpotlightTour() {
         }}
       />
 
-      {/* Compact contextual coachmark card */}
       <div
-        className="fixed z-[62] rounded-2xl border border-sky-500/60 bg-[#0b1326]/95 p-4 shadow-2xl shadow-black/80 transition-all duration-200 ease-out"
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="spotlight-tour-title"
+        className="fixed z-[62] rounded-2xl border border-sky-500/60 bg-[#0b1326]/95 p-4 shadow-2xl shadow-black/80 outline-none motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out"
         style={{
           top: cardTop,
           left: cardLeft,
@@ -284,15 +324,25 @@ export function SpotlightTour() {
       >
         <div className="flex items-center justify-between gap-2">
           <span className="rounded-full border border-sky-500/50 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
-            {stepIdx + 1} / {steps.length}
+            Step {stepIdx + 1} of {activeSteps.length}
           </span>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="text-[11px] font-medium text-slate-400 transition-colors hover:text-white"
-          >
-            Skip
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={dismiss}
+              className="text-[11px] font-medium text-slate-400 transition-colors hover:text-white"
+            >
+              Skip
+            </button>
+            <button
+              type="button"
+              onClick={dismiss}
+              aria-label="Close guided tour"
+              className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <h3 id="spotlight-tour-title" className="mt-2 text-sm font-semibold text-white">
@@ -317,12 +367,12 @@ export function SpotlightTour() {
               onClick={dismiss}
               className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400"
             >
-              Got it
+              Finish
             </button>
           ) : (
             <button
               type="button"
-              onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
+              onClick={() => setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1))}
               className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 hover:bg-sky-400"
             >
               Next

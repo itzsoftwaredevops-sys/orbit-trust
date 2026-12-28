@@ -1,9 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bot, ExternalLink, FileCheck2, Scale, ShieldCheck } from 'lucide-react';
+import { Bot, FileCheck2, Scale, ShieldCheck } from 'lucide-react';
 import { formatXlm, getServerOrbitClient, isJudgeMode, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { EscrowWalkthrough, type WalkthroughStep } from '@/components/interactive/EscrowWalkthrough';
+import { HeroJudgeActions } from '@/components/interactive/HeroJudgeActions';
 import { LiveChainVerifier } from '@/components/interactive/LiveChainVerifier';
 import {
   Badge,
@@ -243,7 +244,7 @@ export default async function DashboardPage() {
                 ? `LIVE ON STELLAR TESTNET · PROTOCOL ${netRes.data.protocolVersion} · LEDGER ${netRes.data.latestLedger}`
                 : 'LIVE ON STELLAR TESTNET · PROTOCOL 30'}
             </Badge>
-            <Badge tone="indigo">Non-Custodial · Freighter &amp; 1-Click Testnet Wallet</Badge>
+            <Badge tone="indigo">Non-Custodial · Freighter &amp; Testnet Demo Wallet</Badge>
           </div>
 
           <h1 className="mt-6 max-w-4xl text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
@@ -255,46 +256,11 @@ export default async function DashboardPage() {
           </h1>
 
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            Autonomous AI agents should never hold unrestricted private keys.{' '}
-            <strong className="text-white">ORBIT TRUST</strong> is a live Soroban trust &amp;
-            financial coordination protocol on Stellar where anyone can register agents, lock
-            spending policies, fund conditional escrow, verify native ML-DSA-44 &amp; ZK proofs, and
-            settle payments right now.
+            Explore verified Stellar Testnet activity, agent policies, escrow settlements and
+            cryptographic proofs. <strong className="text-white">No wallet required to explore.</strong>
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/agreements"
-              data-tour="launch-escrow"
-              className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition-colors hover:bg-sky-400"
-            >
-              Launch Live Escrow Studio
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/agents"
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-600/70 bg-emerald-950/50 px-5 py-3 text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-900/50"
-            >
-              Register an Agent On-Chain
-            </Link>
-            <a
-              href="#live-verifier"
-              data-tour="verify-chain"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3 text-sm font-semibold text-slate-200 transition-colors hover:border-sky-500 hover:text-white"
-            >
-              <ShieldCheck className="h-4 w-4 text-sky-400" aria-hidden="true" />
-              Verify On-Chain
-            </a>
-            <a
-              href="https://github.com/itzsoftwaredevops-sys/orbit-trust"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
-            >
-              GitHub
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          </div>
+          <HeroJudgeActions />
 
           {/* 4 Live On-Chain Action Cards */}
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
