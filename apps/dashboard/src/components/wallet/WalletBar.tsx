@@ -30,10 +30,13 @@ export function WalletBar() {
               {publicKey.slice(0, 4)}…{publicKey.slice(-4)}
             </span>
             <span className="hidden text-slate-500 sm:inline">·</span>
-            <span className="hidden font-mono text-slate-100 sm:inline">
-              {xlmBalance
+            <span
+              className="hidden font-mono text-slate-100 sm:inline"
+              title={xlmBalance === null ? 'Balance unavailable' : undefined}
+            >
+              {xlmBalance !== null
                 ? `${Number(xlmBalance).toLocaleString(undefined, { maximumFractionDigits: 2 })} XLM`
-                : '—'}
+                : 'Balance unavailable'}
             </span>
             {mode === 'freighter' ? (
               <span className="hidden rounded bg-indigo-900/70 px-1.5 py-0.5 text-[10px] font-medium text-indigo-200 md:inline">

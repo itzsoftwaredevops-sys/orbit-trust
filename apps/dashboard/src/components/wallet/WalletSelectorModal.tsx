@@ -140,9 +140,9 @@ export function WalletSelectorModal() {
             <p className="text-xs text-slate-400">
               {isAccountView
                 ? mode === 'freighter'
-                  ? 'Freighter · Stellar Testnet'
-                  : 'Testnet Sandbox Wallet · Non-custodial'
-                : 'Stellar Testnet · Protocol 30'}
+                  ? 'Freighter · Stellar Testnet (No real monetary value)'
+                  : 'Testnet Demo Wallet · Non-custodial'
+                : 'Stellar Testnet · Protocol 30 · No real monetary value'}
             </p>
           </div>
         </div>
@@ -188,7 +188,7 @@ export function WalletSelectorModal() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-700/70 bg-indigo-950/40 px-4 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-900/50 disabled:opacity-60"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Use Testnet Sandbox Wallet (1-Click Testing)
+                    Create Testnet Demo Wallet
                   </button>
                 </div>
               </>
@@ -251,7 +251,7 @@ export function WalletSelectorModal() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 hover:border-sky-500 disabled:opacity-60"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Use Testnet Sandbox Wallet
+                    Create Testnet Demo Wallet
                   </button>
                 </div>
               </>
@@ -292,21 +292,23 @@ export function WalletSelectorModal() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="text-[11px] text-slate-400">XLM Balance</div>
+                <div className="text-[11px] text-slate-400">Testnet XLM Balance</div>
                 <div className="mt-1 font-mono text-base font-semibold text-white">
-                  {xlmBalance
+                  {xlmBalance !== null
                     ? Number(xlmBalance).toLocaleString(undefined, { maximumFractionDigits: 4 })
-                    : '—'}
+                    : 'Balance unavailable'}
                 </div>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
                 <div className="text-[11px] text-slate-400">USDC (Testnet)</div>
                 <div className="mt-1 font-mono text-base font-semibold text-sky-300">
-                  {hasUsdcTrustline
-                    ? Number(usdcBalance ?? 0).toLocaleString(undefined, { maximumFractionDigits: 4 })
-                    : '0'}
+                  {usdcBalance === null
+                    ? 'Balance unavailable'
+                    : hasUsdcTrustline
+                      ? Number(usdcBalance).toLocaleString(undefined, { maximumFractionDigits: 4 })
+                      : '0'}
                 </div>
-                {!hasUsdcTrustline ? (
+                {usdcBalance !== null && !hasUsdcTrustline ? (
                   <div className="mt-0.5 text-[10px] text-slate-500">Auto-added on swap</div>
                 ) : null}
               </div>
@@ -324,7 +326,7 @@ export function WalletSelectorModal() {
                 ) : (
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                Fund Testnet XLM (Friendbot)
+                Request Testnet Demo Funds (Friendbot)
               </button>
               <a
                 href={`https://stellar.expert/explorer/testnet/account/${publicKey}`}
@@ -389,7 +391,7 @@ export function WalletSelectorModal() {
               )}
             </button>
 
-            {/* 2. Testnet Sandbox Wallet (1-Click Testing) */}
+            {/* 2. Create Testnet Demo Wallet */}
             <button
               type="button"
               disabled={connecting}
@@ -402,15 +404,16 @@ export function WalletSelectorModal() {
                 </span>
                 <div>
                   <div className="text-sm font-semibold text-white">
-                    Testnet Sandbox Wallet (1-Click Testing)
+                    Create Testnet Demo Wallet
                   </div>
                   <div className="text-[11px] text-slate-300">
-                    Instant browser wallet with 10,000 free Friendbot XLM
+                    Temporary Stellar Testnet wallet using demonstration funds. Testnet XLM has no
+                    real-world monetary value.
                   </div>
                 </div>
               </div>
               <span className="shrink-0 rounded-full border border-sky-600/70 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
-                Test Now
+                Demo
               </span>
             </button>
 
@@ -429,8 +432,9 @@ export function WalletSelectorModal() {
           </div>
         )}
 
-        <p className="mt-4 border-t border-slate-800/80 pt-3 text-center text-[11px] text-slate-500">
-          Non-custodial: keys never leave your browser or Freighter wallet.
+        <p className="mt-4 border-t border-slate-800/80 pt-3 text-center text-[11px] leading-relaxed text-slate-500">
+          Testnet XLM for demonstration purposes only. No real-world monetary value. Stellar Testnet
+          may reset periodically and faucet funding may be temporarily unavailable.
         </p>
       </div>
     </div>,

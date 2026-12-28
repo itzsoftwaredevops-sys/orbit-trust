@@ -142,7 +142,8 @@ export function LiveEscrowWorkbench() {
             <span className="font-mono text-slate-200">
               CREATED → FUNDED → IN_PROGRESS → EVIDENCE_SUBMITTED → APPROVED → SETTLED
             </span>
-            . One click auto-funds a separate Provider sandbox wallet so you can sign both sides.
+            . One action creates a separate temporary Provider Testnet Demo Wallet (no real-world
+            monetary value) so you can sign both sides.
           </p>
         </div>
         <Badge tone="info">
@@ -194,9 +195,11 @@ export function LiveEscrowWorkbench() {
 
       {providerPublicKey ? (
         <div className="mt-3 text-[11px] text-slate-400">
-          Provider Sandbox Wallet:{' '}
+          Provider Testnet Demo Wallet:{' '}
           <code className="font-mono text-slate-200">{providerPublicKey.slice(0, 8)}…{providerPublicKey.slice(-6)}</code>
-          {providerXlmBalance ? ` (${Number(providerXlmBalance).toLocaleString(undefined, { maximumFractionDigits: 2 })} XLM)` : ''}
+          {providerXlmBalance !== null
+            ? ` (${Number(providerXlmBalance).toLocaleString(undefined, { maximumFractionDigits: 2 })} Testnet XLM)`
+            : ' (Balance unavailable)'}
         </div>
       ) : null}
 
