@@ -96,7 +96,7 @@ export function LiveAgentWorkbench() {
       </div>
 
       <form onSubmit={handleRegister} className="grid gap-3 md:grid-cols-3">
-        <label className="block text-xs">
+        <label data-tour="agent-form" className="block text-xs">
           <span className="text-slate-400">Agent Name</span>
           <input
             type="text"
@@ -139,6 +139,7 @@ export function LiveAgentWorkbench() {
         <div className="flex flex-wrap items-center gap-3 md:col-span-3">
           <button
             type="submit"
+            data-tour="agent-register-btn"
             disabled={submitting || connecting}
             className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-60"
           >

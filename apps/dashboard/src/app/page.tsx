@@ -265,6 +265,7 @@ export default async function DashboardPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/agreements"
+              data-tour="launch-escrow"
               className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition-colors hover:bg-sky-400"
             >
               Launch Live Escrow Studio
@@ -278,6 +279,7 @@ export default async function DashboardPage() {
             </Link>
             <a
               href="#live-verifier"
+              data-tour="verify-chain"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3 text-sm font-semibold text-slate-200 transition-colors hover:border-sky-500 hover:text-white"
             >
               <ShieldCheck className="h-4 w-4 text-sky-400" aria-hidden="true" />

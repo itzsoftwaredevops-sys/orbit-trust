@@ -151,7 +151,7 @@ export function LiveEscrowWorkbench() {
       </div>
 
       <form onSubmit={handleCreateAgreement} className="grid gap-3 md:grid-cols-4">
-        <label className="block text-xs md:col-span-2">
+        <label data-tour="escrow-task" className="block text-xs md:col-span-2">
           <span className="text-slate-400">Service Task Description</span>
           <input
             type="text"
@@ -163,7 +163,7 @@ export function LiveEscrowWorkbench() {
           />
         </label>
 
-        <label className="block text-xs">
+        <label data-tour="escrow-amount" className="block text-xs">
           <span className="text-slate-400">Escrow Amount (XLM)</span>
           <input
             type="number"
@@ -180,6 +180,7 @@ export function LiveEscrowWorkbench() {
         <div className="flex items-end">
           <button
             type="submit"
+            data-tour="escrow-create-btn"
             disabled={busyKey !== null || connecting}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:opacity-60"
           >

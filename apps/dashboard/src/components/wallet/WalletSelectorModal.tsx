@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -37,24 +38,34 @@ export function WalletSelectorModal() {
     disconnect,
   } = useWallet();
 
+  const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showSwitchList, setShowSwitchList] = useState(false);
 
   const isOpen = walletSelectorOpen || freighterModalState !== null;
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     if (!isOpen) {
       setShowSwitchList(false);
       return;
     }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeWalletSelector();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, closeWalletSelector]);
 
-  if (!isOpen) return null;
+  if (!mounted || !isOpen) return null;
 
   const isFreighterState = freighterModalState !== null;
   const isAccountView = Boolean(publicKey) && !showSwitchList && !isFreighterState;
@@ -70,12 +81,12 @@ export function WalletSelectorModal() {
     }
   }
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="wallet-modal-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeWalletSelector();
       }}
@@ -130,7 +141,7 @@ export function WalletSelectorModal() {
               {isAccountView
                 ? mode === 'freighter'
                   ? 'Freighter · Stellar Testnet'
-                  : 'Browser Testnet Wallet · Non-custodial'
+                  : 'Testnet Sandbox Wallet · Non-custodial'
                 : 'Stellar Testnet · Protocol 30'}
             </p>
           </div>
@@ -142,8 +153,9 @@ export function WalletSelectorModal() {
             {freighterModalState === 'not-installed' ? (
               <>
                 <p className="text-xs leading-relaxed text-slate-300">
-                  The Freighter extension was not detected in this browser. Install it, unlock your
-                  wallet, then tap <strong className="text-white">Connect Now</strong> to approve
+                  The Freighter extension was not detected in this browser. Install Freighter,
+                  unlock your wallet, then click{' '}
+                  <strong className="text-white">I Installed It — Connect Now</strong> to approve
                   ORBIT TRUST and return automatically.
                 </p>
                 <div className="flex flex-col gap-2.5">
@@ -176,7 +188,7 @@ export function WalletSelectorModal() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-700/70 bg-indigo-950/40 px-4 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-900/50 disabled:opacity-60"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Use 1-Click Testnet Wallet (Friendbot XLM)
+                    Use Testnet Sandbox Wallet (1-Click Testing)
                   </button>
                 </div>
               </>
@@ -239,7 +251,7 @@ export function WalletSelectorModal() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 hover:border-sky-500 disabled:opacity-60"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Use 1-Click Testnet Wallet
+                    Use Testnet Sandbox Wallet
                   </button>
                 </div>
               </>
@@ -346,20 +358,21 @@ export function WalletSelectorModal() {
         ) : (
           /* View A — Choose a Wallet */
           <div className="space-y-3">
+            {/* 1. Freighter Wallet (primary) */}
             <button
               type="button"
               disabled={connecting}
               onClick={() => void connectFreighter()}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-900/80 p-3.5 text-left transition-colors hover:border-sky-500/80 hover:bg-slate-800/80 disabled:opacity-60"
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-indigo-500/60 bg-indigo-950/35 p-3.5 text-left transition-colors hover:border-sky-400 hover:bg-indigo-950/55 disabled:opacity-60"
             >
               <div className="flex items-center gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-500/40 bg-indigo-500/15 text-indigo-300">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-400/50 bg-indigo-500/20 text-indigo-200">
                   <Wallet className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
                   <div className="text-sm font-semibold text-white">Freighter Wallet</div>
-                  <div className="text-[11px] text-slate-400">
-                    Browser extension · Approve &amp; return instantly
+                  <div className="text-[11px] text-slate-300">
+                    Install or connect your Freighter extension
                   </div>
                 </div>
               </div>
@@ -370,45 +383,47 @@ export function WalletSelectorModal() {
                   Detected
                 </span>
               ) : (
-                <span className="shrink-0 rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                  Install
+                <span className="shrink-0 rounded-full border border-sky-700/80 bg-sky-950/60 px-2 py-0.5 text-[10px] font-medium text-sky-200">
+                  Install Freighter
                 </span>
               )}
             </button>
 
+            {/* 2. Testnet Sandbox Wallet (1-Click Testing) */}
             <button
               type="button"
               disabled={connecting}
               onClick={() => void createBrowserTestnetWallet()}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-sky-700/70 bg-gradient-to-r from-sky-950/50 to-indigo-950/40 p-3.5 text-left transition-colors hover:border-sky-400 disabled:opacity-60"
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-sky-700/70 bg-gradient-to-r from-sky-950/50 to-cyan-950/35 p-3.5 text-left transition-colors hover:border-sky-400 disabled:opacity-60"
             >
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-500/50 bg-sky-500/15 text-sky-300">
                   <Sparkles className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <div className="text-sm font-semibold text-white">1-Click Testnet Wallet</div>
+                  <div className="text-sm font-semibold text-white">
+                    Testnet Sandbox Wallet (1-Click Testing)
+                  </div>
                   <div className="text-[11px] text-slate-300">
-                    Works on mobile &amp; desktop · Auto 10,000 Friendbot XLM
+                    Instant browser wallet with 10,000 free Friendbot XLM
                   </div>
                 </div>
               </div>
               <span className="shrink-0 rounded-full border border-sky-600/70 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
-                Instant
+                Test Now
               </span>
             </button>
 
+            {/* 3. Other Wallets — Coming Soon */}
             <div className="rounded-xl border border-slate-800/80 bg-slate-950/40 p-3.5 opacity-80">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-medium text-slate-300">
-                  Veil / Velo · Lobstr · Albedo · xBull
-                </div>
+                <div className="text-xs font-semibold text-slate-300">Other Wallets</div>
                 <span className="shrink-0 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
                   Coming Soon
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-500">
-                Multi-wallet adapter support via Stellar Wallets Kit is planned for the next release.
+                Velo · Lobstr · Albedo · xBull — coming in the next wallet update.
               </p>
             </div>
           </div>
@@ -418,6 +433,7 @@ export function WalletSelectorModal() {
           Non-custodial: keys never leave your browser or Freighter wallet.
         </p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -9,7 +10,6 @@ import {
   Award,
   Bot,
   Code2,
-  Compass,
   CreditCard,
   FileCheck2,
   Home,
@@ -129,35 +129,43 @@ export function MobileDrawer({
   open,
   judge,
   onClose,
-  onOpenGuide,
 }: {
   open: boolean;
   judge: boolean;
   onClose: () => void;
-  onOpenGuide: () => void;
 }) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted || !open) return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="All ORBIT TRUST sections"
-      className="fixed inset-0 z-50 flex lg:hidden"
+      className="fixed inset-0 z-[70] flex lg:hidden"
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -211,18 +219,7 @@ export function MobileDrawer({
           })}
         </nav>
 
-        <div className="shrink-0 space-y-2.5 border-t border-slate-800 p-4">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenGuide();
-            }}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sky-700/70 bg-sky-950/50 px-3 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-900/50"
-          >
-            <Compass className="h-4 w-4 text-sky-400" aria-hidden="true" />
-            Open Quick Guide
-          </button>
+        <div className="shrink-0 border-t border-slate-800 p-4">
           <div className="flex items-center justify-between text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
@@ -232,6 +229,7 @@ export function MobileDrawer({
           </div>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

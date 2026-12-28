@@ -21,6 +21,7 @@ export function WalletBar() {
         {publicKey ? (
           <button
             type="button"
+            data-tour="connect-wallet"
             onClick={openWalletSelector}
             className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/80 bg-emerald-950/45 px-2.5 py-1.5 text-xs transition-colors hover:border-emerald-400 sm:px-3"
           >
@@ -53,6 +54,7 @@ export function WalletBar() {
         ) : (
           <button
             type="button"
+            data-tour="connect-wallet"
             disabled={connecting}
             onClick={openWalletSelector}
             className="inline-flex items-center gap-1.5 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-60 sm:px-3.5"

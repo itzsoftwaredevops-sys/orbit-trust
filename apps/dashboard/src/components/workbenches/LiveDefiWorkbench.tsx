@@ -249,6 +249,7 @@ export function LiveDefiWorkbench() {
             </div>
             <button
               type="button"
+              data-tour="defi-flip"
               onClick={() =>
                 setDirection((d) => (d === 'XLM_TO_USDC' ? 'USDC_TO_XLM' : 'XLM_TO_USDC'))
               }
@@ -306,7 +307,7 @@ export function LiveDefiWorkbench() {
             </div>
 
             {/* Receive Output */}
-            <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+            <div data-tour="defi-quote" className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>Estimated Receive (Live SDEX)</span>
                 {quoteLoading ? (
@@ -347,7 +348,7 @@ export function LiveDefiWorkbench() {
             </div>
 
             {/* Agent Policy Guardrails */}
-            <div className="rounded-xl border border-indigo-800/60 bg-indigo-950/25 p-4">
+            <div data-tour="defi-policy" className="rounded-xl border border-indigo-800/60 bg-indigo-950/25 p-4">
               <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-indigo-200">
                 <ShieldCheck className="h-4 w-4 text-indigo-400" aria-hidden="true" />
                 Agent DeFi Policy Guardrails (Client-Side Pre-Flight)
@@ -403,6 +404,7 @@ export function LiveDefiWorkbench() {
 
             <button
               type="submit"
+              data-tour="defi-swap-btn"
               disabled={swapping || connecting || (Boolean(publicKey) && (blockedByPolicy || !quote))}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-55"
             >
