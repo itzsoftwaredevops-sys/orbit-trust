@@ -1,6 +1,7 @@
 import React from 'react';
 import { getServerOrbitClient, isJudgeMode, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { SecurityBoundaryProbe } from '@/components/interactive/SecurityBoundaryProbe';
 import { Badge, Card, PageHeader } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -83,6 +84,8 @@ export default async function SettingsPage() {
           </ul>
         </Card>
       </div>
+
+      {judge ? <SecurityBoundaryProbe /> : null}
     </div>
   );
 }

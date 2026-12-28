@@ -1,7 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
+import { ArrowRight, ExternalLink, ShieldCheck } from 'lucide-react';
 import { formatXlm, getServerOrbitClient, isJudgeMode, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { EscrowWalkthrough, type WalkthroughStep } from '@/components/interactive/EscrowWalkthrough';
+import { LiveChainVerifier } from '@/components/interactive/LiveChainVerifier';
 import {
   Badge,
   Card,
@@ -15,7 +18,15 @@ export const dynamic = 'force-dynamic';
 
 type Phase4Evidence = {
   executedAt?: string;
-  agreement?: { amountStroops?: string; releaseTxHash?: string; settlementLedger?: number };
+  buyer?: { registrationTxHash?: string; registrationLedger?: number };
+  policy?: { createTxHash?: string; authorizeSpendTxHash?: string };
+  agreement?: {
+    amountStroops?: string;
+    submitEvidenceTxHash?: string;
+    releaseTxHash?: string;
+    settlementLedger?: number;
+  };
+  steps?: Array<{ step?: string; txHash?: string; ledger?: number }>;
 };
 type Phase5Evidence = {
   contractId?: string;
@@ -104,8 +115,200 @@ export default async function DashboardPage() {
     ? null
     : txRes.data.filter((t) => String(t.status) === 'AWAITING_SIGNATURE').length;
 
+  const findPhase4Ledger = (stepName: string) =>
+    phase4?.steps?.find((s) => s.step === stepName)?.ledger ?? null;
+
+  const walkthroughSteps: WalkthroughStep[] = [
+    {
+      id: 'identity',
+      number: 1,
+      shortTitle: 'Identity',
+      title: 'Agent Identity & Key Commitment',
+      contract: 'AgentRegistry',
+      enforcementLayer: 'SOROBAN_CONTRACT',
+      summary:
+        'ResearchBot (Buyer) and DataAgent (Provider) register unique 32-byte IDs bound to their Stellar owners and SHA-256 Ed25519 key commitments on-chain.',
+      attackBlocked:
+        'Revoked agents cannot be silently reactivated or spoof ownership to regain spending authorization.',
+      errorCode: 'Contract Error #105',
+      txHash: phase4?.buyer?.registrationTxHash ?? null,
+      ledger: phase4?.buyer?.registrationLedger ?? null,
+    },
+    {
+      id: 'policy',
+      number: 2,
+      shortTitle: 'Policy',
+      title: 'Programmable Spending Guardrails',
+      contract: 'PolicyManager',
+      enforcementLayer: 'SOROBAN_CONTRACT',
+      summary:
+        'Buyer delegates bounded authority: 2.0 XLM max per transaction, 5.0 XLM cumulative quota, and XLM SAC asset restriction—enforced strictly on-chain, never solely by the backend.',
+      attackBlocked:
+        'Any spend request exceeding the cumulative quota or referencing a revoked policy is rejected on-chain.',
+      errorCode: 'Contract Error #205 / #212',
+      txHash: phase4?.policy?.createTxHash ?? null,
+      ledger: findPhase4Ledger('create_buyer_policy'),
+    },
+    {
+      id: 'escrow',
+      number: 3,
+      shortTitle: '1.0 XLM Escrow',
+      title: 'Conditional Escrow Custody & Release',
+      contract: 'TrustEscrow',
+      enforcementLayer: 'SOROBAN_CONTRACT',
+      summary:
+        'ResearchBot funds 1.0 XLM into TrustEscrow (CREATED → FUNDED → IN_PROGRESS → EVIDENCE_SUBMITTED → APPROVED → SETTLED). Funds release only after independent buyer approval.',
+      attackBlocked:
+        'Double settlement and unauthorized release calls fail deterministically on-chain via strict CEI state guards.',
+      errorCode: 'Contract Error #312',
+      txHash: phase4?.agreement?.releaseTxHash ?? null,
+      ledger: phase4?.agreement?.settlementLedger ?? null,
+      amountLabel: '1.0 XLM Settled',
+    },
+    {
+      id: 'evidence',
+      number: 4,
+      shortTitle: 'Evidence',
+      title: 'Signed Execution Evidence Commitment',
+      contract: 'TrustEscrow',
+      enforcementLayer: 'ED25519 + SOROBAN',
+      summary:
+        'DataAgent canonicalizes its structured deliverable, hashes it with SHA-256, signs with its registered Ed25519 key, and commits the hash on-chain to the agreement.',
+      attackBlocked:
+        'Modifying even 1 byte of delivered JSON breaks the SHA-256 commitment and Ed25519 signature verification before payout.',
+      errorCode: 'Signature / Hash Mismatch',
+      txHash: phase4?.agreement?.submitEvidenceTxHash ?? null,
+      ledger: findPhase4Ledger('submit_signed_evidence'),
+    },
+    {
+      id: 'proofs',
+      number: 5,
+      shortTitle: 'P30 Proofs',
+      title: 'Native Protocol 30 Cryptographic Verification',
+      contract: 'ProofVerifier',
+      enforcementLayer: 'SOROBAN_HOST_CRYPTO',
+      summary:
+        'Executes native Soroban Protocol 30 host functions for Ed25519, post-quantum NIST FIPS 204 ML-DSA-44 attestations, and Groth16 BN254 spending-limit zero-knowledge proofs.',
+      attackBlocked:
+        'Tampered Groth16 public inputs (#411), replayed proof IDs (#403), and modified ML-DSA-44 signatures fail on-chain.',
+      errorCode: 'Error #403 / #411',
+      txHash: proofEv?.onChainVerifications?.groth16Bn254?.txHash ?? null,
+      ledger: proofEv?.onChainVerifications?.groth16Bn254?.ledger ?? null,
+    },
+    {
+      id: 'x402',
+      number: 6,
+      shortTitle: '0.5 XLM x402',
+      title: 'HTTP 402 Machine-to-Machine Settlement',
+      contract: 'XLM SAC (@x402/stellar)',
+      enforcementLayer: 'X402_V2 + STELLAR_RPC',
+      summary:
+        'ResearchBot hits a paid HTTP resource, receives PAYMENT-REQUIRED (402), checks its spending policy, signs Soroban SEP-41 auth, settles 0.5 XLM on Testnet, and gets an RPC-verified receipt.',
+      attackBlocked:
+        'Replaying an already-consumed PAYMENT-SIGNATURE header is rejected deterministically before touching Stellar.',
+      errorCode: 'HTTP 409 PAYMENT_REPLAY_DETECTED',
+      txHash: payDemo?.receipt?.transactionHash ?? null,
+      ledger: payDemo?.receipt?.ledger ?? null,
+      amountLabel: '0.5 XLM Paid',
+    },
+    {
+      id: 'reputation',
+      number: 7,
+      shortTitle: 'Reputation',
+      title: 'Immutable On-Chain Reputation Provenance',
+      contract: 'ReputationRegistry',
+      enforcementLayer: 'SOROBAN + OFF_CHAIN_SCORE',
+      summary:
+        'Authorized issuers record escrow completions, x402 settlements, and dispute outcomes on-chain (1.5 XLM total). reputation-score-v1 computes a non-authoritative, sample-dampened score.',
+      attackBlocked:
+        'Unregistered issuers (#5) and duplicate source-event records (#10) are rejected on-chain to prevent reputation inflation.',
+      errorCode: 'Contract Error #5 / #10',
+      txHash: repDemo?.transactions?.recordCompletion?.txHash ?? null,
+      ledger: repDemo?.transactions?.recordCompletion?.ledger ?? null,
+    },
+  ];
+
   return (
     <div>
+      {/* Flagship Judge-Facing Hero */}
+      <section className="mb-8 min-w-0 max-w-full overflow-hidden rounded-2xl border border-sky-900/60 bg-gradient-to-br from-[#0c162c] via-[#0b1222] to-[#13142d] p-6 shadow-lg sm:p-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="indigo">Stellar Hacks: Full Orbit 2026</Badge>
+          <Badge tone="success">Protocol 30 · 5 Soroban Contracts</Badge>
+          <Badge tone="info">ML-DSA-44 · Groth16 BN254 · x402 V2</Badge>
+        </div>
+
+        <h1 className="mt-4 max-w-3xl text-2xl font-bold tracking-tight text-slate-50 sm:text-4xl">
+          Trust Every Agent. Verify Every Action. Settle Every Promise.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          Autonomous AI agents should never hold unrestricted private keys.{' '}
+          <strong className="text-sky-300">ORBIT TRUST</strong> gives agents verifiable on-chain
+          identities, programmable spending caps, conditional Soroban escrow, native post-quantum
+          &amp; ZK proof verification, and official x402 V2 payments on Stellar.
+        </p>
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <a
+            href="#live-verifier"
+            className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400"
+          >
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Run Live Testnet Verification
+          </a>
+          <a
+            href="#agent-walkthrough"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-xs font-semibold text-slate-100 transition-colors hover:border-sky-500 hover:text-white"
+          >
+            Inspect 7-Stage Trust Flow
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+          <Link
+            href="/proofs"
+            className="inline-flex items-center gap-2 rounded-lg border border-indigo-800/80 bg-indigo-950/50 px-4 py-2.5 text-xs font-semibold text-indigo-200 transition-colors hover:border-indigo-500"
+          >
+            Try Evidence Tamper Lab
+          </Link>
+          <a
+            href="https://github.com/itzsoftwaredevops-sys/orbit-trust"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+          >
+            GitHub Source
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        </div>
+
+        <div className="mt-6 grid gap-3 border-t border-slate-800/80 pt-5 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border border-slate-800/70 bg-slate-950/50 p-3">
+            <div className="font-semibold text-sky-300">Bounded Authority</div>
+            <p className="mt-1 text-slate-400">
+              Per-tx caps, cumulative quotas &amp; allowlists enforced directly by PolicyManager.
+            </p>
+          </div>
+          <div className="rounded-lg border border-slate-800/70 bg-slate-950/50 p-3">
+            <div className="font-semibold text-emerald-300">Real Conditional Escrow</div>
+            <p className="mt-1 text-slate-400">
+              TrustEscrow holds funds until signed evidence is approved—no self-approval, no double
+              payout.
+            </p>
+          </div>
+          <div className="rounded-lg border border-slate-800/70 bg-slate-950/50 p-3">
+            <div className="font-semibold text-indigo-300">Native P30 Cryptography</div>
+            <p className="mt-1 text-slate-400">
+              On-chain Ed25519, NIST FIPS 204 ML-DSA-44, and Groth16 BN254 pairing verification.
+            </p>
+          </div>
+          <div className="rounded-lg border border-slate-800/70 bg-slate-950/50 p-3">
+            <div className="font-semibold text-amber-300">x402 V2 + Reputation</div>
+            <p className="mt-1 text-slate-400">
+              HTTP 402 payments via @x402/stellar@2.34.0 paired with anti-Sybil reputation records.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <PageHeader
         title="Protocol Overview"
         subtitle={
@@ -284,6 +487,10 @@ export default async function DashboardPage() {
           </div>
         </div>
       </Card>
+
+      <EscrowWalkthrough steps={walkthroughSteps} />
+
+      <LiveChainVerifier />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card

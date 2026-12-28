@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatXlm, getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { PolicyGuardrailPlayground } from '@/components/interactive/PolicyGuardrailPlayground';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -131,6 +132,8 @@ export default async function PoliciesPage() {
           />
         )}
       </Card>
+
+      <PolicyGuardrailPlayground />
 
       <Card
         title={`Historical API Development Policy Records (${agentsRes.error || policiesErrored ? '—' : allPolicies.length})`}

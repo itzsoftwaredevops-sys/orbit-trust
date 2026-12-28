@@ -1,6 +1,7 @@
 import React from 'react';
 import { getServerOrbitClient, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
+import { EvidenceIntegrityLab } from '@/components/interactive/EvidenceIntegrityLab';
 import { Badge, Card, EmptyState, PageHeader, StellarExplorerLink } from '@/components/ui/Primitives';
 
 export const dynamic = 'force-dynamic';
@@ -135,6 +136,8 @@ export default async function ProofsPage() {
           )}
         </Card>
       </div>
+
+      <EvidenceIntegrityLab />
     </div>
   );
 }
