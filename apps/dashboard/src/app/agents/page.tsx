@@ -42,12 +42,14 @@ export default async function AgentsPage() {
             ? `AgentRegistry · ${contractsRes.data.contracts.agentRegistry.slice(0, 10)}...`
             : 'Stellar Testnet'
         }
+        action={{ label: 'View example', href: '#verified-agents' }}
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
 
       <LiveAgentWorkbench />
 
+      <div id="verified-agents" tabIndex={-1} className="scroll-mt-24 outline-none">
       <Card
         title={`Registered agents · Historical Testnet (${verifiedAgents.length})`}
         description="Recorded by AgentRegistry during the escrow demonstration (2026-12-16). Historical links may be affected by future Testnet resets."
@@ -100,6 +102,7 @@ export default async function AgentsPage() {
           </div>
         )}
       </Card>
+      </div>
 
       <details className="snapshot">
         <summary>Development snapshot · agent registrations</summary>

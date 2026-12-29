@@ -11,6 +11,7 @@ export default function DefiPage() {
         title="Agentic DeFi & Stellar DEX"
         subtitle="Preview an XLM and USDC swap, choose a limit and inspect Testnet liquidity."
         badge="Stellar Testnet · SDEX"
+        action={{ label: 'See how it works', href: '#defi-overview' }}
       />
       <LiveDefiWorkbench />
     </div>

@@ -38,6 +38,7 @@ export default async function ProofsPage() {
         title="Cryptographic Proof Explorer"
         subtitle="Check a signature, inspect a proof or change one byte to see why verification fails."
         badge="ProofVerifier · Historical On-Chain"
+        action={{ label: 'Review proof records', href: '#verified-proofs' }}
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
@@ -51,7 +52,7 @@ export default async function ProofsPage() {
         Historical Testnet transaction links (2026-12-16) may be affected by future SDF Testnet resets.
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div id="verified-proofs" tabIndex={-1} className="grid scroll-mt-24 gap-6 outline-none lg:grid-cols-2">
         <Card
           title="Verified Historical On-Chain ProofVerifier Records (2026-12-16)"
           description="Executed directly via Soroban Protocol 30 cryptographic host functions."

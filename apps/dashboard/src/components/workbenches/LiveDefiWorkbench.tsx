@@ -489,7 +489,7 @@ export function LiveDefiWorkbench() {
         </section>
 
         {/* Live AMM Liquidity Pools */}
-        <section className="rounded-2xl border border-slate-800 bg-surface p-5 lg:col-span-2">
+        <section id="defi-overview" tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-slate-800 bg-surface p-5 outline-none lg:col-span-2">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Droplets className="h-4 w-4 text-cyan-400" aria-hidden="true" />

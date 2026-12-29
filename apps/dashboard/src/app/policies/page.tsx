@@ -52,6 +52,7 @@ export default async function PoliciesPage() {
         title="Spending Policies"
         subtitle="Choose what an agent can spend on each purchase and across its entire budget."
         badge="PolicyManager Authoritative"
+        action={{ label: 'View example', href: '#verified-policy' }}
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
@@ -72,6 +73,7 @@ export default async function PoliciesPage() {
         </div>
       ) : null}
 
+      <div id="verified-policy" tabIndex={-1} className="scroll-mt-24 outline-none">
       <Card
         title="Spending policy · 16 December 2026"
         description="PolicyManager applied these limits to ResearchBot’s purchase on Stellar Testnet."
@@ -135,6 +137,7 @@ export default async function PoliciesPage() {
           />
         )}
       </Card>
+      </div>
 
       <PolicyGuardrailPlayground />
 

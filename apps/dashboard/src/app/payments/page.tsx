@@ -38,13 +38,14 @@ export default async function PaymentsPage() {
         title="Agentic Payments — x402 V2 & MPP"
         subtitle="Inspect the x402 receipt and see how the server handles a repeated payment request."
         badge="x402 V2 · Historical Testnet"
+        action={{ label: 'Inspect historical receipt', href: '#verified-x402' }}
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
 
       <LivePaymentWorkbench />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div id="verified-x402" tabIndex={-1} className="grid scroll-mt-24 gap-6 outline-none lg:grid-cols-2">
         <Card
           title="Verified Historical Stellar Testnet x402 V2 Settlement (2026-12-16)"
           description="ResearchBot → DataAgent (0.5 XLM via Testnet XLM SAC). Historical links may be affected by future Testnet resets."

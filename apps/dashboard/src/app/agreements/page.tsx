@@ -57,6 +57,7 @@ export default async function AgreementsPage() {
         title="Agreements & Conditional Escrow"
         subtitle="Lock funds for a job, review delivery and follow the payment through to release."
         badge="TrustEscrow Custody"
+        action={{ label: 'View settlement history', href: '#verified-escrow' }}
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
@@ -74,9 +75,10 @@ export default async function AgreementsPage() {
         </div>
       ) : null}
 
+      <div id="verified-escrow" tabIndex={-1} className="scroll-mt-24 outline-none">
       <Card
         title="Escrow history · 16 December 2026"
-        description="ResearchBot → DataAgent 1.0 XLM conditional settlement verified end-to-end on TrustEscrow."
+        description="ResearchBot → DataAgent 1.0 XLM conditional settlement verified end-to-end on TrustEscrow (6 contractual escrow states, distinct from the 7-stage homepage walkthrough)."
       >
         {phase4?.agreement?.agreementIdHex ? (
           <div className="space-y-4">
@@ -107,21 +109,21 @@ export default async function AgreementsPage() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400">
-                    <th className="py-2 pr-3 font-medium">Lifecycle Stage</th>
-                    <th className="py-2 pr-3 font-medium">Status</th>
-                    <th className="py-2 pr-3 font-medium">Ledger</th>
-                    <th className="py-2 font-medium">Stellar Expert (Testnet)</th>
+                    <th className="whitespace-nowrap py-2 pr-3 font-medium">Lifecycle Stage</th>
+                    <th className="whitespace-nowrap py-2 pr-3 font-medium">Status</th>
+                    <th className="whitespace-nowrap py-2 pr-3 font-medium">Ledger</th>
+                    <th className="whitespace-nowrap py-2 font-medium">Stellar Expert (Testnet)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
                   {lifecycle.map((step) => (
                     <tr key={step.label}>
-                      <td className="py-2 pr-3 font-mono font-medium text-slate-200">{step.label}</td>
-                      <td className="py-2 pr-3">
+                      <td className="whitespace-nowrap py-2 pr-3 font-mono font-medium text-slate-200">{step.label}</td>
+                      <td className="whitespace-nowrap py-2 pr-3">
                         <Badge tone="success">Confirmed (Historical)</Badge>
                       </td>
-                      <td className="py-2 pr-3 font-mono text-slate-400">{step.ledger}</td>
-                      <td className="py-2">
+                      <td className="whitespace-nowrap py-2 pr-3 font-mono tabular-nums text-slate-400">{step.ledger}</td>
+                      <td className="whitespace-nowrap py-2">
                         {step.txHash ? <StellarExplorerLink type="tx" value={step.txHash} /> : '—'}
                       </td>
                     </tr>
@@ -137,6 +139,7 @@ export default async function AgreementsPage() {
           />
         )}
       </Card>
+      </div>
 
       <details className="snapshot">
         <summary>Development snapshot · unfunded agreements</summary>
