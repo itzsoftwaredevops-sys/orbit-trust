@@ -93,3 +93,7 @@ Keep the original verified 9-table snapshot unchanged (`f2b01ec7...`) without ad
 ## Phase 15 · Presentation and evidence hierarchy
 
 Use a lightweight inline SVG for the conceptual payment diagram and shared Tailwind tokens for the workspace. Keep the landing page server-rendered. Keep step selection in the existing client component, preserve the two public deep links and direct the wallet tour to the header. Native disclosure controls separate development snapshots from indexed history without changing API queries. Collapsing a disclosure is a presentation choice, never a data-access control.
+
+## Phase 15.2 · Centralized wallet display states & async invalidation
+
+Isolate all wallet, balance, and trustline display formatting inside the zero-React module `apps/dashboard/src/lib/wallet-display.ts` (`resolveWalletDisplayState`, `getTrustlineDisclosure`, `formatStroopsToXlm` BigInt-safe, `createAsyncStateGuard`). Never infer active/auto-created trustlines when disconnected or unverified, never coalesce unavailable balances to `0`, and invalidate in-flight balance/trustline lookups on disconnect, account switch, and unmount. Provide native `<a>` hash shortcuts (`EvidenceJumpLink`) that transfer focus to `tabIndex={-1}` evidence anchors and restore focus to the `MobileDrawer` trigger on close without altering backend APIs, contracts, or verifier logic.
