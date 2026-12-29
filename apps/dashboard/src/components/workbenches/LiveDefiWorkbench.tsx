@@ -59,13 +59,13 @@ export function LiveDefiWorkbench() {
     xlmBalance,
     usdcBalance,
   });
+
+  const [direction, setDirection] = useState<'XLM_TO_USDC' | 'USDC_TO_XLM'>('XLM_TO_USDC');
   const trustlineDisclosure = getTrustlineDisclosure(
     direction,
     connectionStatus,
     trustlineStatus
   );
-
-  const [direction, setDirection] = useState<'XLM_TO_USDC' | 'USDC_TO_XLM'>('XLM_TO_USDC');
   const [amount, setAmount] = useState('5');
   const [maxCapXlm, setMaxCapXlm] = useState('25');
   const [slippagePct, setSlippagePct] = useState('1.0');
