@@ -15,8 +15,10 @@ import {
 import { useWallet } from '@/components/wallet/WalletContext';
 import { Badge, StellarExplorerLink } from '@/components/ui/Primitives';
 import {
+  evaluateSwapReadiness,
   getTrustlineDisclosure,
   resolveWalletDisplayState,
+  runGuardedSwapPreparation,
 } from '@/lib/wallet-display';
 
 interface QuoteData {
@@ -41,7 +43,6 @@ export function LiveDefiWorkbench() {
     publicKey,
     xlmBalance,
     usdcBalance,
-    hasUsdcTrustline,
     connectionStatus,
     balanceStatus,
     trustlineStatus,
@@ -149,6 +150,20 @@ export function LiveDefiWorkbench() {
     ? (Number(quote.destinationAmount) * slipFactor).toFixed(7)
     : null;
 
+  const swapReadiness = evaluateSwapReadiness({
+    direction,
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
+    xlmBalance,
+    usdcBalance,
+    sendAmount: amount,
+    hasValidQuote: Boolean(quote),
+    minReceived,
+    blockedByPolicy,
+    policyCapXlm: maxCapXlm,
+  });
+
   async function handleSwap(e: React.FormEvent) {
     e.preventDefault();
     setSwapError(null);
@@ -158,44 +173,49 @@ export function LiveDefiWorkbench() {
       openWalletSelector();
       return;
     }
-    if (blockedByPolicy) {
-      setSwapError(`Swap exceeds your agent policy cap of ${maxCapXlm} XLM.`);
-      return;
-    }
-    if (!quote || !minReceived || Number(minReceived) <= 0) {
-      setSwapError('Wait for a valid live Stellar SDEX quote first.');
-      return;
-    }
 
-    setSwapping(true);
-    try {
-      const addTrustline = direction === 'XLM_TO_USDC' && !hasUsdcTrustline;
-      const receipt = await executeAction({
-        action: 'sdex_swap',
-        role: 'buyer',
-        label: `SDEX Swap (${amount} ${sendAssetCode} → ${recvAssetCode})`,
-        args: {
-          direction,
-          sendAmount: Number(amount).toFixed(7),
-          destMin: minReceived,
-          addTrustline,
-          path: quote.path,
-        },
-      });
-      setSwapTx({
-        hash: receipt.hash,
-        ledger: receipt.ledger,
-        sent: amount,
-        asset: sendAssetCode,
-        minOut: minReceived,
-        outAsset: recvAssetCode,
-      });
-      await refreshBalance();
-    } catch (err) {
-      setSwapError(err instanceof Error ? err.message : 'Swap failed on Stellar Testnet');
-    } finally {
-      setSwapping(false);
-    }
+    await runGuardedSwapPreparation({
+      readiness: swapReadiness,
+      direction,
+      sendAmount: amount,
+      destMin: minReceived,
+      path: quote?.path ?? [],
+      onBlocked: (readiness) => {
+        setSwapError(readiness.userMessage ?? 'Swap preparation is currently blocked.');
+      },
+      prepareAndExecute: async (payload) => {
+        setSwapping(true);
+        try {
+          const receipt = await executeAction({
+            action: 'sdex_swap',
+            role: 'buyer',
+            label: `SDEX Swap (${amount} ${sendAssetCode} → ${recvAssetCode})`,
+            args: {
+              direction: payload.direction,
+              sendAmount: payload.sendAmount,
+              destMin: payload.destMin,
+              addTrustline: payload.addTrustline,
+              path: payload.path,
+            },
+          });
+          setSwapTx({
+            hash: receipt.hash,
+            ledger: receipt.ledger,
+            sent: amount,
+            asset: sendAssetCode,
+            minOut: payload.destMin,
+            outAsset: recvAssetCode,
+          });
+          await refreshBalance();
+          return receipt;
+        } catch (err) {
+          setSwapError(err instanceof Error ? err.message : 'Swap failed on Stellar Testnet');
+          return null;
+        } finally {
+          setSwapping(false);
+        }
+      },
+    });
   }
 
   return (
@@ -434,6 +454,35 @@ export function LiveDefiWorkbench() {
                   {maxCapXlm} XLM. Lower the amount or raise the cap to proceed.
                 </span>
               </div>
+            ) : publicKey && !swapReadiness.canPrepare && swapReadiness.userMessage ? (
+              <div
+                role={swapReadiness.tone === 'warning' || swapReadiness.tone === 'danger' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                  swapReadiness.tone === 'warning' || swapReadiness.tone === 'danger'
+                    ? 'border-amber-800/80 bg-amber-950/35 text-amber-100'
+                    : 'border-slate-700 bg-slate-900/70 text-slate-300'
+                }`}
+              >
+                <div className="flex min-w-0 items-start gap-2">
+                  {swapReadiness.tone === 'warning' || swapReadiness.tone === 'danger' ? (
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                  ) : (
+                    <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-sky-400" aria-hidden="true" />
+                  )}
+                  <span>{swapReadiness.userMessage}</span>
+                </div>
+                {swapReadiness.canRetryLookup ? (
+                  <button
+                    type="button"
+                    onClick={() => void refreshBalance()}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-500/50 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-200 transition-colors hover:bg-amber-500/20"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    Retry verification
+                  </button>
+                ) : null}
+              </div>
             ) : null}
 
             <button
@@ -442,7 +491,7 @@ export function LiveDefiWorkbench() {
               disabled={
                 swapping ||
                 connecting ||
-                (Boolean(publicKey) && (blockedByPolicy || !quote || !walletDisplay.canTransact))
+                (Boolean(publicKey) && !swapReadiness.canPrepare)
               }
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-55"
             >

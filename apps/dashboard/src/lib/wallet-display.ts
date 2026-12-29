@@ -361,3 +361,319 @@ export function getTxLifecycleLabel(status: TxLifecycleStatus): string {
       return 'Unavailable';
   }
 }
+
+export type SwapDirection = 'XLM_TO_USDC' | 'USDC_TO_XLM';
+
+export type SwapReadinessBlockReason =
+  | 'disconnected'
+  | 'connecting'
+  | 'wrong-network'
+  | 'invalid-amount'
+  | 'policy-exceeded'
+  | 'balance-loading'
+  | 'balance-unavailable'
+  | 'trustline-loading'
+  | 'trustline-unverified'
+  | 'trustline-missing'
+  | 'usdc-balance-unavailable'
+  | 'insufficient-xlm'
+  | 'insufficient-usdc'
+  | 'quote-unavailable';
+
+export interface SwapReadinessInput {
+  direction: SwapDirection;
+  connectionStatus: WalletConnectionStatus;
+  balanceStatus: AssetLookupStatus;
+  trustlineStatus: TrustlineLookupStatus;
+  xlmBalance: string | null | undefined;
+  usdcBalance: string | null | undefined;
+  sendAmount: string | null | undefined;
+  hasValidQuote: boolean;
+  minReceived: string | null | undefined;
+  blockedByPolicy: boolean;
+  policyCapXlm?: string | null;
+}
+
+export interface SwapReadinessResult {
+  canPrepare: boolean;
+  addTrustline: boolean;
+  requiresTrustlineDisclosure: boolean;
+  blockReason: SwapReadinessBlockReason | null;
+  userMessage: string | null;
+  canRetryLookup: boolean;
+  tone: DisplayTone;
+}
+
+/**
+ * Exact BigInt scaled-decimal comparison (no floating-point drift).
+ * Returns -1 if a < b, 0 if a === b, 1 if a > b, or null if either input is invalid.
+ */
+export function compareSafeDecimals(
+  a: string | null | undefined,
+  b: string | null | undefined
+): -1 | 0 | 1 | null {
+  const cleanA = parseSafeDecimal(a);
+  const cleanB = parseSafeDecimal(b);
+  if (cleanA === null || cleanB === null) return null;
+
+  const [intA = '0', fracA = ''] = cleanA.split('.');
+  const [intB = '0', fracB = ''] = cleanB.split('.');
+  const scale = Math.max(fracA.length, fracB.length);
+  const scaledA = BigInt(intA + fracA.padEnd(scale, '0'));
+  const scaledB = BigInt(intB + fracB.padEnd(scale, '0'));
+
+  if (scaledA < scaledB) return -1;
+  if (scaledA > scaledB) return 1;
+  return 0;
+}
+
+function blockedSwap(
+  blockReason: SwapReadinessBlockReason,
+  userMessage: string,
+  tone: DisplayTone = 'warning',
+  canRetryLookup = false
+): SwapReadinessResult {
+  return {
+    canPrepare: false,
+    addTrustline: false,
+    requiresTrustlineDisclosure: false,
+    blockReason,
+    userMessage,
+    canRetryLookup,
+    tone,
+  };
+}
+
+/**
+ * Evaluates direction-aware SDEX swap preparation readiness.
+ * - Never interprets unknown/error/loading trustline status as confirmed missing.
+ * - Sets addTrustline=true ONLY for XLM_TO_USDC when trustline absence is explicitly confirmed ('missing').
+ * - Keeps unrelated non-USDC operations governed independently via resolveWalletDisplayState().
+ */
+export function evaluateSwapReadiness(input: SwapReadinessInput): SwapReadinessResult {
+  const {
+    direction,
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
+    xlmBalance,
+    usdcBalance,
+    sendAmount,
+    hasValidQuote,
+    minReceived,
+    blockedByPolicy,
+    policyCapXlm,
+  } = input;
+
+  if (connectionStatus === 'disconnected') {
+    return blockedSwap(
+      'disconnected',
+      'Connect a Stellar Testnet wallet before preparing a swap.',
+      'neutral'
+    );
+  }
+
+  if (connectionStatus === 'connecting') {
+    return blockedSwap(
+      'connecting',
+      'Wallet connection in progress. Wait for Testnet verification to complete.',
+      'neutral'
+    );
+  }
+
+  if (connectionStatus === 'wrong-network') {
+    return blockedSwap(
+      'wrong-network',
+      'Switch your wallet to Stellar Testnet before preparing a swap.',
+      'warning'
+    );
+  }
+
+  const cleanAmount = parseSafeDecimal(sendAmount);
+  if (cleanAmount === null || compareSafeDecimals(cleanAmount, '0') !== 1) {
+    return blockedSwap(
+      'invalid-amount',
+      'Enter a valid positive swap amount before continuing.',
+      'warning'
+    );
+  }
+
+  if (blockedByPolicy) {
+    const capSuffix = policyCapXlm ? ` of ${policyCapXlm} XLM` : '';
+    return blockedSwap(
+      'policy-exceeded',
+      `Swap exceeds your agent policy cap${capSuffix}. Lower the amount or raise the cap to proceed.`,
+      'danger'
+    );
+  }
+
+  if (balanceStatus === 'idle' || balanceStatus === 'loading') {
+    return blockedSwap(
+      'balance-loading',
+      'Checking wallet balances on Stellar Testnet…',
+      'neutral'
+    );
+  }
+
+  const cleanXlm = parseSafeDecimal(xlmBalance);
+  if (balanceStatus === 'error' || cleanXlm === null) {
+    return blockedSwap(
+      'balance-unavailable',
+      'Wallet balance could not be verified. Retry verification before swapping.',
+      'warning',
+      true
+    );
+  }
+
+  if (trustlineStatus === 'idle' || trustlineStatus === 'loading') {
+    return blockedSwap(
+      'trustline-loading',
+      'Checking USDC trustline status on Stellar Testnet…',
+      'neutral'
+    );
+  }
+
+  if (trustlineStatus === 'unknown' || trustlineStatus === 'error') {
+    return blockedSwap(
+      'trustline-unverified',
+      'USDC trustline status could not be verified. Retry verification before preparing this swap.',
+      'warning',
+      true
+    );
+  }
+
+  const cleanMin = parseSafeDecimal(minReceived);
+  const quoteReady = hasValidQuote && cleanMin !== null && compareSafeDecimals(cleanMin, '0') === 1;
+
+  if (direction === 'XLM_TO_USDC') {
+    const xlmCmp = compareSafeDecimals(cleanXlm, cleanAmount);
+    if (xlmCmp === -1) {
+      const formattedXlm = formatDecimalAsset(cleanXlm, 'XLM', 4, 2) ?? 'Balance unavailable';
+      return blockedSwap(
+        'insufficient-xlm',
+        `Insufficient XLM balance (${formattedXlm} available). Lower the swap amount or fund this Testnet wallet.`,
+        'warning'
+      );
+    }
+
+    if (!quoteReady) {
+      return blockedSwap(
+        'quote-unavailable',
+        'Wait for a valid live Stellar SDEX quote before preparing this swap.',
+        'neutral'
+      );
+    }
+
+    const addTrustline = trustlineStatus === 'missing';
+    return {
+      canPrepare: true,
+      addTrustline,
+      requiresTrustlineDisclosure: addTrustline,
+      blockReason: null,
+      userMessage: null,
+      canRetryLookup: false,
+      tone: 'success',
+    };
+  }
+
+  // direction === 'USDC_TO_XLM'
+  if (trustlineStatus !== 'active') {
+    return blockedSwap(
+      'trustline-missing',
+      'An active Testnet USDC trustline is required before swapping USDC to XLM.',
+      'warning'
+    );
+  }
+
+  const cleanUsdc = parseSafeDecimal(usdcBalance);
+  if (cleanUsdc === null) {
+    return blockedSwap(
+      'usdc-balance-unavailable',
+      'Testnet USDC balance could not be verified. Retry verification before swapping.',
+      'warning',
+      true
+    );
+  }
+
+  const usdcCmp = compareSafeDecimals(cleanUsdc, cleanAmount);
+  if (usdcCmp === -1) {
+    const formattedUsdc = formatDecimalAsset(cleanUsdc, 'USDC', 4, 2) ?? 'Balance unavailable';
+    return blockedSwap(
+      'insufficient-usdc',
+      `Insufficient USDC balance (${formattedUsdc} available). Lower the swap amount before continuing.`,
+      'warning'
+    );
+  }
+
+  if (!quoteReady) {
+    return blockedSwap(
+      'quote-unavailable',
+      'Wait for a valid live Stellar SDEX quote before preparing this swap.',
+      'neutral'
+    );
+  }
+
+  return {
+    canPrepare: true,
+    addTrustline: false,
+    requiresTrustlineDisclosure: false,
+    blockReason: null,
+    userMessage: null,
+    canRetryLookup: false,
+    tone: 'success',
+  };
+}
+
+export interface SwapPreparationPayload<TPath = unknown> {
+  direction: SwapDirection;
+  sendAmount: string;
+  destMin: string;
+  addTrustline: boolean;
+  path: TPath[];
+}
+
+/**
+ * Shared execution guard enforcing identical readiness rules between UI controls
+ * and direct handler invocations. Guarantees zero preparation calls when ineligible.
+ */
+export async function runGuardedSwapPreparation<TResult, TPath = unknown>(params: {
+  readiness: SwapReadinessResult;
+  direction: SwapDirection;
+  sendAmount: string;
+  destMin: string | null | undefined;
+  path: TPath[];
+  onBlocked: (readiness: SwapReadinessResult) => void;
+  prepareAndExecute: (payload: SwapPreparationPayload<TPath>) => Promise<TResult>;
+}): Promise<TResult | null> {
+  const { readiness, direction, sendAmount, destMin, path, onBlocked, prepareAndExecute } = params;
+  if (!readiness.canPrepare) {
+    onBlocked(readiness);
+    return null;
+  }
+
+  const cleanAmount = parseSafeDecimal(sendAmount);
+  const cleanMin = parseSafeDecimal(destMin);
+  if (
+    cleanAmount === null ||
+    compareSafeDecimals(cleanAmount, '0') !== 1 ||
+    cleanMin === null ||
+    compareSafeDecimals(cleanMin, '0') !== 1
+  ) {
+    onBlocked(
+      blockedSwap(
+        'quote-unavailable',
+        'Wait for a valid live Stellar SDEX quote before preparing this swap.',
+        'neutral'
+      )
+    );
+    return null;
+  }
+
+  return prepareAndExecute({
+    direction,
+    sendAmount: Number(cleanAmount).toFixed(7),
+    destMin: cleanMin,
+    addTrustline: direction === 'XLM_TO_USDC' && readiness.addTrustline,
+    path,
+  });
+}

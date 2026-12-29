@@ -426,6 +426,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         if (netRes.error) return;
 
         if (netRes.networkPassphrase !== TESTNET_PASSPHRASE) {
+          refreshGuardRef.current.invalidate();
           setFreighterNetworkName(netRes.network || 'Unknown');
           if (isCurrentFreighter) {
             setFreighterModalState('wrong-network');
@@ -533,6 +534,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
       setFreighterNetworkName(net.network || 'Unknown');
       if (net.networkPassphrase !== TESTNET_PASSPHRASE) {
+        refreshGuardRef.current.invalidate();
         setFreighterModalState('wrong-network');
         return;
       }
