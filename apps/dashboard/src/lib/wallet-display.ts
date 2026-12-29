@@ -364,11 +364,87 @@ export function getTxLifecycleLabel(status: TxLifecycleStatus): string {
 
 export type SwapDirection = 'XLM_TO_USDC' | 'USDC_TO_XLM';
 
+export const STELLAR_DECIMALS = 7;
+export const STROOPS_PER_UNIT = 10_000_000n;
+export const TESTNET_USDC_CODE = 'USDC';
+export const TESTNET_USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+export const DEFAULT_QUOTE_MAX_AGE_MS = 30_000;
+export const SUPPORTED_SLIPPAGE_PCTS = ['0.5', '1.0', '2.0'] as const;
+const MAX_CLOCK_SKEW_MS = 5_000;
+const STELLAR_PUBLIC_KEY_RE = /^G[A-Z2-7]{55}$/;
+const STELLAR_ASSET_CODE_4_RE = /^[A-Za-z0-9]{1,4}$/;
+const STELLAR_ASSET_CODE_12_RE = /^[A-Za-z0-9]{5,12}$/;
+
+export interface SdexPathAsset {
+  asset_type: 'native' | 'credit_alphanum4' | 'credit_alphanum12' | string;
+  asset_code?: string;
+  asset_issuer?: string;
+}
+
+export interface SwapAssetDescriptor {
+  type: 'native' | 'credit_alphanum4';
+  code: 'XLM' | 'USDC';
+  issuer: string | null;
+}
+
+export interface SwapQuoteRecord {
+  direction: SwapDirection;
+  sourceAmount: string;
+  destinationAmount: string;
+  rate: string;
+  path: SdexPathAsset[];
+  usdcIssuer: string;
+  sourceAsset: SwapAssetDescriptor;
+  destinationAsset: SwapAssetDescriptor;
+  requestId: number;
+  quotedAtMs: number;
+  expiresAtMs: number;
+}
+
+export interface ValidatedSwapQuoteSnapshot {
+  direction: SwapDirection;
+  sourceAmount: string;
+  destinationAmount: string;
+  minReceived: string;
+  slippagePct: string;
+  rate: string;
+  path: SdexPathAsset[];
+  usdcIssuer: string;
+  sourceAsset: SwapAssetDescriptor;
+  destinationAsset: SwapAssetDescriptor;
+  requestId: number;
+  quotedAtMs: number;
+  expiresAtMs: number;
+}
+
+export type QuoteInvalidReason =
+  | 'invalid-amount'
+  | 'invalid-slippage'
+  | 'quote-updating'
+  | 'quote-failed'
+  | 'quote-missing'
+  | 'quote-superseded'
+  | 'quote-malformed'
+  | 'quote-direction-mismatch'
+  | 'quote-asset-mismatch'
+  | 'quote-amount-mismatch'
+  | 'quote-invalid-destination'
+  | 'quote-expired';
+
+export interface QuoteValidationResult {
+  valid: boolean;
+  reason: QuoteInvalidReason | null;
+  message: string | null;
+  snapshot: ValidatedSwapQuoteSnapshot | null;
+}
+
 export type SwapReadinessBlockReason =
   | 'disconnected'
   | 'connecting'
   | 'wrong-network'
+  | 'submission-in-progress'
   | 'invalid-amount'
+  | 'invalid-slippage'
   | 'policy-exceeded'
   | 'balance-loading'
   | 'balance-unavailable'
@@ -378,7 +454,12 @@ export type SwapReadinessBlockReason =
   | 'usdc-balance-unavailable'
   | 'insufficient-xlm'
   | 'insufficient-usdc'
-  | 'quote-unavailable';
+  | 'quote-unavailable'
+  | 'quote-updating'
+  | 'quote-failed'
+  | 'quote-expired'
+  | 'quote-mismatch'
+  | 'quote-malformed';
 
 export interface SwapReadinessInput {
   direction: SwapDirection;
@@ -392,6 +473,15 @@ export interface SwapReadinessInput {
   minReceived: string | null | undefined;
   blockedByPolicy: boolean;
   policyCapXlm?: string | null;
+  isSubmitting?: boolean;
+  slippagePct?: string | null;
+  quote?: SwapQuoteRecord | null;
+  quoteValidation?: QuoteValidationResult | null;
+  activeQuoteRequestId?: number;
+  isQuoteLoading?: boolean;
+  quoteError?: string | null;
+  expectedUsdcIssuer?: string;
+  nowMs?: number;
 }
 
 export interface SwapReadinessResult {
@@ -401,7 +491,296 @@ export interface SwapReadinessResult {
   blockReason: SwapReadinessBlockReason | null;
   userMessage: string | null;
   canRetryLookup: boolean;
+  canRefreshQuote: boolean;
+  validatedSnapshot: ValidatedSwapQuoteSnapshot | null;
   tone: DisplayTone;
+}
+
+/**
+ * Validates and normalizes a non-negative Stellar decimal string to exact 7 fractional digits.
+ * Rejects invalid formats, negative values, scientific notation, and >7 significant fractional digits.
+ */
+export function canonicalizeStellarDecimal(raw: string | null | undefined): string | null {
+  const clean = parseSafeDecimal(raw);
+  if (clean === null) return null;
+  const [rawInt = '0', rawFrac = ''] = clean.split('.');
+  const trimmedFrac = rawFrac.replace(/0+$/, '');
+  if (trimmedFrac.length > STELLAR_DECIMALS) return null;
+  const normInt = rawInt.replace(/^0+(?=\d)/, '') || '0';
+  return `${normInt}.${trimmedFrac.padEnd(STELLAR_DECIMALS, '0')}`;
+}
+
+/**
+ * Exact BigInt conversion from a Stellar decimal string to integer stroops (10^7 per unit).
+ */
+export function decimalToStroops(raw: string | null | undefined): bigint | null {
+  const canonical = canonicalizeStellarDecimal(raw);
+  if (canonical === null) return null;
+  const [intPart = '0', fracPart = '0000000'] = canonical.split('.');
+  return BigInt(intPart) * STROOPS_PER_UNIT + BigInt(fracPart);
+}
+
+/**
+ * Exact BigInt conversion from non-negative stroops to a 7-decimal Stellar string.
+ */
+export function stroopsToDecimal(stroops: bigint): string {
+  if (stroops < 0n) {
+    throw new RangeError('stroops must be non-negative');
+  }
+  const whole = stroops / STROOPS_PER_UNIT;
+  const frac = (stroops % STROOPS_PER_UNIT).toString().padStart(STELLAR_DECIMALS, '0');
+  return `${whole.toString()}.${frac}`;
+}
+
+/**
+ * Parses a slippage percentage string strictly into integer basis points (0.01% = 1 bps).
+ * Enforces supported range (0, 50] with at most 2 decimal places; rejects NaN, Infinity,
+ * negative values, zero, scientific notation, and values above 50%.
+ */
+export function parseSlippageBps(raw: string | null | undefined): bigint | null {
+  const clean = parseSafeDecimal(raw);
+  if (clean === null) return null;
+  const [rawInt = '0', rawFrac = ''] = clean.split('.');
+  const trimmedFrac = rawFrac.replace(/0+$/, '');
+  if (trimmedFrac.length > 2) return null;
+  const bps = BigInt(rawInt) * 100n + BigInt(trimmedFrac.padEnd(2, '0'));
+  if (bps <= 0n || bps > 5_000n) return null;
+  return bps;
+}
+
+/**
+ * Exact BigInt floor-rounded minimum received calculation preserving Stellar's 7-decimal precision.
+ * Formula: floor(destStroops * (10_000 - slippageBps) / 10_000).
+ * Floor rounding guarantees the minimum is never overstated by IEEE-754 floating-point drift.
+ */
+export function calculateMinReceived(
+  destinationAmount: string | null | undefined,
+  slippagePct: string | null | undefined
+): string | null {
+  const destStroops = decimalToStroops(destinationAmount);
+  const slipBps = parseSlippageBps(slippagePct);
+  if (destStroops === null || destStroops <= 0n || slipBps === null) return null;
+  const minStroops = (destStroops * (10_000n - slipBps)) / 10_000n;
+  if (minStroops <= 0n) return null;
+  return stroopsToDecimal(minStroops);
+}
+
+/**
+ * Returns the canonical source and destination asset descriptors for an SDEX swap direction.
+ */
+export function getExpectedSwapAssets(
+  direction: SwapDirection,
+  usdcIssuer = TESTNET_USDC_ISSUER
+): { sourceAsset: SwapAssetDescriptor; destinationAsset: SwapAssetDescriptor } {
+  const native: SwapAssetDescriptor = { type: 'native', code: 'XLM', issuer: null };
+  const usdc: SwapAssetDescriptor = { type: 'credit_alphanum4', code: TESTNET_USDC_CODE, issuer: usdcIssuer };
+  return direction === 'XLM_TO_USDC'
+    ? { sourceAsset: native, destinationAsset: usdc }
+    : { sourceAsset: usdc, destinationAsset: native };
+}
+
+/**
+ * Validates that every hop in a Stellar SDEX strict-send path is well-formed (max 5 hops).
+ */
+export function isValidSdexPath(path: unknown): path is SdexPathAsset[] {
+  if (!Array.isArray(path) || path.length > 5) return false;
+  for (const hop of path) {
+    if (!hop || typeof hop !== 'object') return false;
+    const h = hop as Record<string, unknown>;
+    if (h.asset_type === 'native') continue;
+    if (h.asset_type === 'credit_alphanum4') {
+      if (typeof h.asset_code !== 'string' || !STELLAR_ASSET_CODE_4_RE.test(h.asset_code)) return false;
+      if (typeof h.asset_issuer !== 'string' || !STELLAR_PUBLIC_KEY_RE.test(h.asset_issuer)) return false;
+      continue;
+    }
+    if (h.asset_type === 'credit_alphanum12') {
+      if (typeof h.asset_code !== 'string' || !STELLAR_ASSET_CODE_12_RE.test(h.asset_code)) return false;
+      if (typeof h.asset_issuer !== 'string' || !STELLAR_PUBLIC_KEY_RE.test(h.asset_issuer)) return false;
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+
+function cloneSdexPath(path: SdexPathAsset[]): SdexPathAsset[] {
+  return path.map((hop) =>
+    hop.asset_type === 'native'
+      ? { asset_type: 'native' }
+      : {
+          asset_type: hop.asset_type,
+          asset_code: hop.asset_code,
+          asset_issuer: hop.asset_issuer,
+        }
+  );
+}
+
+function assetsEqual(a: unknown, b: SwapAssetDescriptor): boolean {
+  if (!a || typeof a !== 'object') return false;
+  const obj = a as Record<string, unknown>;
+  return obj.type === b.type && obj.code === b.code && (obj.issuer ?? null) === b.issuer;
+}
+
+function invalidQuote(reason: QuoteInvalidReason, message: string): QuoteValidationResult {
+  return { valid: false, reason, message, snapshot: null };
+}
+
+/**
+ * Synchronously validates that a quote belongs to the exact current transaction inputs,
+ * is complete, well-formed, unexpired, and matches the active request generation.
+ */
+export function validateSwapQuote(params: {
+  quote: SwapQuoteRecord | null | undefined;
+  expectedDirection: SwapDirection;
+  expectedSourceAmount: string | null | undefined;
+  expectedUsdcIssuer?: string;
+  activeRequestId?: number;
+  isQuoteLoading?: boolean;
+  quoteError?: string | null;
+  slippagePct: string | null | undefined;
+  nowMs?: number;
+}): QuoteValidationResult {
+  const {
+    quote,
+    expectedDirection,
+    expectedSourceAmount,
+    expectedUsdcIssuer = TESTNET_USDC_ISSUER,
+    activeRequestId,
+    isQuoteLoading = false,
+    quoteError = null,
+    slippagePct,
+    nowMs = Date.now(),
+  } = params;
+
+  const canonicalExpectedAmount = canonicalizeStellarDecimal(expectedSourceAmount);
+  const expectedStroops = decimalToStroops(canonicalExpectedAmount);
+  if (canonicalExpectedAmount === null || expectedStroops === null || expectedStroops <= 0n) {
+    return invalidQuote('invalid-amount', 'Enter a valid positive swap amount before requesting a quote.');
+  }
+
+  if (parseSlippageBps(slippagePct) === null) {
+    return invalidQuote(
+      'invalid-slippage',
+      'Slippage tolerance must be greater than 0% and at most 50% (up to 2 decimal places).'
+    );
+  }
+
+  if (isQuoteLoading) {
+    return invalidQuote('quote-updating', 'Updating live Stellar SDEX quote for your current inputs…');
+  }
+
+  if (quoteError) {
+    return invalidQuote('quote-failed', quoteError);
+  }
+
+  if (!quote) {
+    return invalidQuote('quote-missing', 'Wait for a valid live Stellar SDEX quote before preparing this swap.');
+  }
+
+  if (typeof activeRequestId === 'number' && quote.requestId !== activeRequestId) {
+    return invalidQuote('quote-superseded', 'Previous quote was superseded by newer inputs. Updating quote…');
+  }
+
+  if (
+    typeof quote !== 'object' ||
+    typeof quote.requestId !== 'number' ||
+    !Number.isInteger(quote.requestId) ||
+    quote.requestId < 0 ||
+    typeof quote.quotedAtMs !== 'number' ||
+    !Number.isFinite(quote.quotedAtMs) ||
+    typeof quote.expiresAtMs !== 'number' ||
+    !Number.isFinite(quote.expiresAtMs) ||
+    quote.expiresAtMs <= quote.quotedAtMs ||
+    typeof quote.rate !== 'string' ||
+    parseSafeDecimal(quote.rate) === null ||
+    !isValidSdexPath(quote.path)
+  ) {
+    return invalidQuote('quote-malformed', 'Received malformed SDEX quote data. Refresh to fetch a new quote.');
+  }
+
+  if (quote.direction !== expectedDirection) {
+    return invalidQuote('quote-direction-mismatch', 'Quote direction does not match the selected pair. Updating quote…');
+  }
+
+  const expectedAssets = getExpectedSwapAssets(expectedDirection, expectedUsdcIssuer);
+  if (
+    quote.usdcIssuer !== expectedUsdcIssuer ||
+    !assetsEqual(quote.sourceAsset, expectedAssets.sourceAsset) ||
+    !assetsEqual(quote.destinationAsset, expectedAssets.destinationAsset)
+  ) {
+    return invalidQuote('quote-asset-mismatch', 'Quote asset pair or issuer does not match Stellar Testnet USDC/XLM.');
+  }
+
+  const canonicalQuoteSource = canonicalizeStellarDecimal(quote.sourceAmount);
+  const quoteSourceStroops = decimalToStroops(canonicalQuoteSource);
+  if (canonicalQuoteSource === null || quoteSourceStroops === null || quoteSourceStroops !== expectedStroops) {
+    return invalidQuote('quote-amount-mismatch', 'Quote amount does not match your current input. Updating quote…');
+  }
+
+  const canonicalDest = canonicalizeStellarDecimal(quote.destinationAmount);
+  const destStroops = decimalToStroops(canonicalDest);
+  if (canonicalDest === null || destStroops === null || destStroops <= 0n) {
+    return invalidQuote('quote-invalid-destination', 'Quote destination amount is invalid. Refresh to fetch a new quote.');
+  }
+
+  if (nowMs >= quote.expiresAtMs || nowMs < quote.quotedAtMs - MAX_CLOCK_SKEW_MS) {
+    return invalidQuote('quote-expired', 'This quote has expired. Refresh to get a current Stellar SDEX quote.');
+  }
+
+  const minReceived = calculateMinReceived(canonicalDest, slippagePct);
+  if (minReceived === null) {
+    return invalidQuote('quote-invalid-destination', 'Minimum received amount is invalid after slippage rounding.');
+  }
+
+  const cleanSlippage = parseSafeDecimal(slippagePct)!;
+  const snapshot: ValidatedSwapQuoteSnapshot = Object.freeze({
+    direction: quote.direction,
+    sourceAmount: canonicalQuoteSource,
+    destinationAmount: canonicalDest,
+    minReceived,
+    slippagePct: cleanSlippage,
+    rate: quote.rate,
+    path: cloneSdexPath(quote.path),
+    usdcIssuer: quote.usdcIssuer,
+    sourceAsset: { ...expectedAssets.sourceAsset },
+    destinationAsset: { ...expectedAssets.destinationAsset },
+    requestId: quote.requestId,
+    quotedAtMs: quote.quotedAtMs,
+    expiresAtMs: quote.expiresAtMs,
+  });
+
+  return { valid: true, reason: null, message: null, snapshot };
+}
+
+/**
+ * Evaluates the client-side per-swap XLM policy cap using exact decimal comparison.
+ * For USDC_TO_XLM, uses ONLY the currently validated quote's destinationAmount (never stale quotes).
+ */
+export function evaluateSwapPolicyCap(params: {
+  direction: SwapDirection;
+  sendAmount: string | null | undefined;
+  maxCapXlm: string | null | undefined;
+  quoteValidation: QuoteValidationResult | null | undefined;
+}): { impliedXlmValue: string | null; blockedByPolicy: boolean } {
+  const { direction, sendAmount, maxCapXlm, quoteValidation } = params;
+  const cleanCap = parseSafeDecimal(maxCapXlm);
+  const capActive = cleanCap !== null && compareSafeDecimals(cleanCap, '0') === 1;
+
+  const impliedXlmValue =
+    direction === 'XLM_TO_USDC'
+      ? canonicalizeStellarDecimal(sendAmount)
+      : quoteValidation?.valid && quoteValidation.snapshot
+        ? quoteValidation.snapshot.destinationAmount
+        : null;
+
+  if (!capActive || impliedXlmValue === null) {
+    return { impliedXlmValue, blockedByPolicy: false };
+  }
+
+  return {
+    impliedXlmValue,
+    blockedByPolicy: compareSafeDecimals(impliedXlmValue, cleanCap) === 1,
+  };
 }
 
 /**
@@ -431,7 +810,8 @@ function blockedSwap(
   blockReason: SwapReadinessBlockReason,
   userMessage: string,
   tone: DisplayTone = 'warning',
-  canRetryLookup = false
+  canRetryLookup = false,
+  canRefreshQuote = false
 ): SwapReadinessResult {
   return {
     canPrepare: false,
@@ -440,14 +820,44 @@ function blockedSwap(
     blockReason,
     userMessage,
     canRetryLookup,
+    canRefreshQuote,
+    validatedSnapshot: null,
     tone,
   };
+}
+
+function mapQuoteReasonToBlockReason(reason: QuoteInvalidReason | null): SwapReadinessBlockReason {
+  switch (reason) {
+    case 'invalid-amount':
+      return 'invalid-amount';
+    case 'invalid-slippage':
+      return 'invalid-slippage';
+    case 'quote-updating':
+      return 'quote-updating';
+    case 'quote-failed':
+      return 'quote-failed';
+    case 'quote-expired':
+      return 'quote-expired';
+    case 'quote-superseded':
+    case 'quote-direction-mismatch':
+    case 'quote-asset-mismatch':
+    case 'quote-amount-mismatch':
+      return 'quote-mismatch';
+    case 'quote-malformed':
+    case 'quote-invalid-destination':
+      return 'quote-malformed';
+    case 'quote-missing':
+    default:
+      return 'quote-unavailable';
+  }
 }
 
 /**
  * Evaluates direction-aware SDEX swap preparation readiness.
  * - Never interprets unknown/error/loading trustline status as confirmed missing.
  * - Sets addTrustline=true ONLY for XLM_TO_USDC when trustline absence is explicitly confirmed ('missing').
+ * - When quote or quoteValidation is provided, enforces strict quotation identity, freshness,
+ *   7-decimal precision, and slippage validation before authorizing preparation.
  * - Keeps unrelated non-USDC operations governed independently via resolveWalletDisplayState().
  */
 export function evaluateSwapReadiness(input: SwapReadinessInput): SwapReadinessResult {
@@ -463,6 +873,15 @@ export function evaluateSwapReadiness(input: SwapReadinessInput): SwapReadinessR
     minReceived,
     blockedByPolicy,
     policyCapXlm,
+    isSubmitting = false,
+    slippagePct,
+    quote,
+    quoteValidation,
+    activeQuoteRequestId,
+    isQuoteLoading,
+    quoteError,
+    expectedUsdcIssuer = TESTNET_USDC_ISSUER,
+    nowMs = Date.now(),
   } = input;
 
   if (connectionStatus === 'disconnected') {
@@ -489,11 +908,27 @@ export function evaluateSwapReadiness(input: SwapReadinessInput): SwapReadinessR
     );
   }
 
+  if (isSubmitting) {
+    return blockedSwap(
+      'submission-in-progress',
+      'Swap preparation is already in progress. Wait for completion before retrying.',
+      'neutral'
+    );
+  }
+
   const cleanAmount = parseSafeDecimal(sendAmount);
   if (cleanAmount === null || compareSafeDecimals(cleanAmount, '0') !== 1) {
     return blockedSwap(
       'invalid-amount',
       'Enter a valid positive swap amount before continuing.',
+      'warning'
+    );
+  }
+
+  if (slippagePct !== undefined && parseSlippageBps(slippagePct) === null) {
+    return blockedSwap(
+      'invalid-slippage',
+      'Slippage tolerance must be greater than 0% and at most 50% (up to 2 decimal places).',
       'warning'
     );
   }
@@ -542,9 +977,6 @@ export function evaluateSwapReadiness(input: SwapReadinessInput): SwapReadinessR
     );
   }
 
-  const cleanMin = parseSafeDecimal(minReceived);
-  const quoteReady = hasValidQuote && cleanMin !== null && compareSafeDecimals(cleanMin, '0') === 1;
-
   if (direction === 'XLM_TO_USDC') {
     const xlmCmp = compareSafeDecimals(cleanXlm, cleanAmount);
     if (xlmCmp === -1) {
@@ -555,71 +987,125 @@ export function evaluateSwapReadiness(input: SwapReadinessInput): SwapReadinessR
         'warning'
       );
     }
+  } else {
+    // direction === 'USDC_TO_XLM'
+    if (trustlineStatus !== 'active') {
+      return blockedSwap(
+        'trustline-missing',
+        'An active Testnet USDC trustline is required before swapping USDC to XLM.',
+        'warning'
+      );
+    }
 
+    const cleanUsdc = parseSafeDecimal(usdcBalance);
+    if (cleanUsdc === null) {
+      return blockedSwap(
+        'usdc-balance-unavailable',
+        'Testnet USDC balance could not be verified. Retry verification before swapping.',
+        'warning',
+        true
+      );
+    }
+
+    const usdcCmp = compareSafeDecimals(cleanUsdc, cleanAmount);
+    if (usdcCmp === -1) {
+      const formattedUsdc = formatDecimalAsset(cleanUsdc, 'USDC', 4, 2) ?? 'Balance unavailable';
+      return blockedSwap(
+        'insufficient-usdc',
+        `Insufficient USDC balance (${formattedUsdc} available). Lower the swap amount before continuing.`,
+        'warning'
+      );
+    }
+  }
+
+  // Strict quotation binding mode whenever quoteValidation or quote is supplied
+  let validatedSnapshot: ValidatedSwapQuoteSnapshot | null = null;
+  const strictQuoteMode = quoteValidation !== undefined || quote !== undefined;
+
+  if (strictQuoteMode) {
+    const qv =
+      quoteValidation !== undefined && quoteValidation !== null
+        ? quoteValidation
+        : validateSwapQuote({
+            quote,
+            expectedDirection: direction,
+            expectedSourceAmount: sendAmount,
+            expectedUsdcIssuer,
+            activeRequestId: activeQuoteRequestId,
+            isQuoteLoading,
+            quoteError,
+            slippagePct: slippagePct ?? '1.0',
+            nowMs,
+          });
+
+    if (!qv.valid || !qv.snapshot) {
+      const reason = mapQuoteReasonToBlockReason(qv.reason);
+      const canRefresh =
+        reason === 'quote-expired' ||
+        reason === 'quote-failed' ||
+        reason === 'quote-malformed' ||
+        reason === 'quote-unavailable';
+      const tone: DisplayTone =
+        reason === 'quote-updating' || reason === 'quote-unavailable' ? 'neutral' : 'warning';
+      return blockedSwap(
+        reason,
+        qv.message ?? 'Wait for a valid live Stellar SDEX quote before preparing this swap.',
+        tone,
+        false,
+        canRefresh
+      );
+    }
+
+    // Re-verify that the validated snapshot still matches current inputs and is unexpired
+    const expectedCanonical = canonicalizeStellarDecimal(sendAmount);
+    if (
+      qv.snapshot.direction !== direction ||
+      qv.snapshot.sourceAmount !== expectedCanonical ||
+      qv.snapshot.usdcIssuer !== expectedUsdcIssuer
+    ) {
+      return blockedSwap(
+        'quote-mismatch',
+        'Quote no longer matches your current swap inputs. Updating quote…',
+        'warning',
+        false,
+        true
+      );
+    }
+    if (nowMs >= qv.snapshot.expiresAtMs || nowMs < qv.snapshot.quotedAtMs - MAX_CLOCK_SKEW_MS) {
+      return blockedSwap(
+        'quote-expired',
+        'This quote has expired. Refresh to get a current Stellar SDEX quote.',
+        'warning',
+        false,
+        true
+      );
+    }
+
+    validatedSnapshot = qv.snapshot;
+  } else {
+    const cleanMin = parseSafeDecimal(minReceived);
+    const quoteReady = hasValidQuote && cleanMin !== null && compareSafeDecimals(cleanMin, '0') === 1;
     if (!quoteReady) {
       return blockedSwap(
         'quote-unavailable',
         'Wait for a valid live Stellar SDEX quote before preparing this swap.',
-        'neutral'
+        'neutral',
+        false,
+        true
       );
     }
-
-    const addTrustline = trustlineStatus === 'missing';
-    return {
-      canPrepare: true,
-      addTrustline,
-      requiresTrustlineDisclosure: addTrustline,
-      blockReason: null,
-      userMessage: null,
-      canRetryLookup: false,
-      tone: 'success',
-    };
   }
 
-  // direction === 'USDC_TO_XLM'
-  if (trustlineStatus !== 'active') {
-    return blockedSwap(
-      'trustline-missing',
-      'An active Testnet USDC trustline is required before swapping USDC to XLM.',
-      'warning'
-    );
-  }
-
-  const cleanUsdc = parseSafeDecimal(usdcBalance);
-  if (cleanUsdc === null) {
-    return blockedSwap(
-      'usdc-balance-unavailable',
-      'Testnet USDC balance could not be verified. Retry verification before swapping.',
-      'warning',
-      true
-    );
-  }
-
-  const usdcCmp = compareSafeDecimals(cleanUsdc, cleanAmount);
-  if (usdcCmp === -1) {
-    const formattedUsdc = formatDecimalAsset(cleanUsdc, 'USDC', 4, 2) ?? 'Balance unavailable';
-    return blockedSwap(
-      'insufficient-usdc',
-      `Insufficient USDC balance (${formattedUsdc} available). Lower the swap amount before continuing.`,
-      'warning'
-    );
-  }
-
-  if (!quoteReady) {
-    return blockedSwap(
-      'quote-unavailable',
-      'Wait for a valid live Stellar SDEX quote before preparing this swap.',
-      'neutral'
-    );
-  }
-
+  const addTrustline = direction === 'XLM_TO_USDC' && trustlineStatus === 'missing';
   return {
     canPrepare: true,
-    addTrustline: false,
-    requiresTrustlineDisclosure: false,
+    addTrustline,
+    requiresTrustlineDisclosure: addTrustline,
     blockReason: null,
     userMessage: null,
     canRetryLookup: false,
+    canRefreshQuote: false,
+    validatedSnapshot,
     tone: 'success',
   };
 }
@@ -634,36 +1120,95 @@ export interface SwapPreparationPayload<TPath = unknown> {
 
 /**
  * Shared execution guard enforcing identical readiness rules between UI controls
- * and direct handler invocations. Guarantees zero preparation calls when ineligible.
+ * and direct handler invocations. Builds the preparation payload from a single
+ * validated snapshot and guarantees zero preparation calls when ineligible.
  */
-export async function runGuardedSwapPreparation<TResult, TPath = unknown>(params: {
+export async function runGuardedSwapPreparation<TResult, TPath = SdexPathAsset>(params: {
   readiness: SwapReadinessResult;
   direction: SwapDirection;
   sendAmount: string;
   destMin: string | null | undefined;
   path: TPath[];
+  validatedSnapshot?: ValidatedSwapQuoteSnapshot | null;
+  recheckReadiness?: () => SwapReadinessResult;
+  nowMs?: number;
   onBlocked: (readiness: SwapReadinessResult) => void;
   prepareAndExecute: (payload: SwapPreparationPayload<TPath>) => Promise<TResult>;
 }): Promise<TResult | null> {
-  const { readiness, direction, sendAmount, destMin, path, onBlocked, prepareAndExecute } = params;
-  if (!readiness.canPrepare) {
-    onBlocked(readiness);
+  const {
+    direction,
+    sendAmount,
+    destMin,
+    path,
+    onBlocked,
+    prepareAndExecute,
+    recheckReadiness,
+    nowMs = Date.now(),
+  } = params;
+
+  const activeReadiness = recheckReadiness ? recheckReadiness() : params.readiness;
+  if (!activeReadiness.canPrepare) {
+    onBlocked(activeReadiness);
     return null;
   }
 
-  const cleanAmount = parseSafeDecimal(sendAmount);
-  const cleanMin = parseSafeDecimal(destMin);
+  const snapshot = params.validatedSnapshot ?? activeReadiness.validatedSnapshot ?? null;
+  if (snapshot) {
+    const canonicalExpected = canonicalizeStellarDecimal(sendAmount);
+    if (
+      canonicalExpected === null ||
+      snapshot.direction !== direction ||
+      snapshot.sourceAmount !== canonicalExpected
+    ) {
+      onBlocked(
+        blockedSwap(
+          'quote-mismatch',
+          'Quote no longer matches your current swap inputs. Updating quote…',
+          'warning',
+          false,
+          true
+        )
+      );
+      return null;
+    }
+    if (nowMs >= snapshot.expiresAtMs || nowMs < snapshot.quotedAtMs - MAX_CLOCK_SKEW_MS) {
+      onBlocked(
+        blockedSwap(
+          'quote-expired',
+          'This quote has expired. Refresh to get a current Stellar SDEX quote.',
+          'warning',
+          false,
+          true
+        )
+      );
+      return null;
+    }
+
+    return prepareAndExecute({
+      direction: snapshot.direction,
+      sendAmount: snapshot.sourceAmount,
+      destMin: snapshot.minReceived,
+      addTrustline: snapshot.direction === 'XLM_TO_USDC' && activeReadiness.addTrustline,
+      path: cloneSdexPath(snapshot.path) as unknown as TPath[],
+    });
+  }
+
+  // Legacy path (used when callers do not pass a stamped quote snapshot)
+  const canonicalAmount = canonicalizeStellarDecimal(sendAmount);
+  const canonicalMin = canonicalizeStellarDecimal(destMin);
   if (
-    cleanAmount === null ||
-    compareSafeDecimals(cleanAmount, '0') !== 1 ||
-    cleanMin === null ||
-    compareSafeDecimals(cleanMin, '0') !== 1
+    canonicalAmount === null ||
+    compareSafeDecimals(canonicalAmount, '0') !== 1 ||
+    canonicalMin === null ||
+    compareSafeDecimals(canonicalMin, '0') !== 1
   ) {
     onBlocked(
       blockedSwap(
         'quote-unavailable',
         'Wait for a valid live Stellar SDEX quote before preparing this swap.',
-        'neutral'
+        'neutral',
+        false,
+        true
       )
     );
     return null;
@@ -671,9 +1216,9 @@ export async function runGuardedSwapPreparation<TResult, TPath = unknown>(params
 
   return prepareAndExecute({
     direction,
-    sendAmount: Number(cleanAmount).toFixed(7),
-    destMin: cleanMin,
-    addTrustline: direction === 'XLM_TO_USDC' && readiness.addTrustline,
-    path,
+    sendAmount: canonicalAmount,
+    destMin: canonicalMin,
+    addTrustline: direction === 'XLM_TO_USDC' && activeReadiness.addTrustline,
+    path: [...path],
   });
 }

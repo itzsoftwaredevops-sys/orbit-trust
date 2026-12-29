@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownUp,
@@ -15,25 +15,19 @@ import {
 import { useWallet } from '@/components/wallet/WalletContext';
 import { Badge, StellarExplorerLink } from '@/components/ui/Primitives';
 import {
+  SUPPORTED_SLIPPAGE_PCTS,
+  evaluateSwapPolicyCap,
   evaluateSwapReadiness,
+  formatDecimalAsset,
   getTrustlineDisclosure,
   resolveWalletDisplayState,
   runGuardedSwapPreparation,
+  validateSwapQuote,
 } from '@/lib/wallet-display';
-
-interface QuoteData {
-  direction: 'XLM_TO_USDC' | 'USDC_TO_XLM';
-  sourceAmount: string;
-  destinationAmount: string;
-  rate: string;
-  path: Array<{ asset_type: string; asset_code?: string; asset_issuer?: string }>;
-  usdcIssuer: string;
-  pools: Array<{
-    id: string;
-    totalShares: string;
-    reserves: Array<{ asset: string; amount: string }>;
-  }>;
-}
+import {
+  createDefiSwapController,
+  type DefiSwapControllerState,
+} from '@/lib/defi-swap-controller';
 
 const TRUST_ESCROW_CONTRACT = 'CDBYNK75COPFPUFRQO4JPE5EQA7TU5Z5VIWXV4BFMVXMGWUKORC6WWZX';
 const QUICK_AMOUNTS = ['1', '5', '10', '25'];
@@ -53,6 +47,27 @@ export function LiveDefiWorkbench() {
     refreshBalance,
   } = useWallet();
 
+  const controllerRef = useRef<ReturnType<typeof createDefiSwapController> | null>(null);
+  if (!controllerRef.current) {
+    controllerRef.current = createDefiSwapController();
+  }
+
+  const [swapState, setSwapState] = useState<DefiSwapControllerState>(() =>
+    controllerRef.current!.getState()
+  );
+
+  useEffect(() => {
+    const ctrl = createDefiSwapController({
+      onStateChange: (next) => setSwapState(next),
+    });
+    controllerRef.current = ctrl;
+    setSwapState(ctrl.getState());
+    ctrl.start();
+    return () => {
+      ctrl.dispose();
+    };
+  }, []);
+
   const walletDisplay = resolveWalletDisplayState({
     connectionStatus,
     balanceStatus,
@@ -61,162 +76,101 @@ export function LiveDefiWorkbench() {
     usdcBalance,
   });
 
-  const [direction, setDirection] = useState<'XLM_TO_USDC' | 'USDC_TO_XLM'>('XLM_TO_USDC');
-  const trustlineDisclosure = getTrustlineDisclosure(
-    direction,
-    connectionStatus,
-    trustlineStatus
-  );
-  const [amount, setAmount] = useState('5');
-  const [maxCapXlm, setMaxCapXlm] = useState('25');
-  const [slippagePct, setSlippagePct] = useState('1.0');
-
-  const [quote, setQuote] = useState<QuoteData | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState(false);
-  const [quoteError, setQuoteError] = useState<string | null>(null);
-
-  const [swapping, setSwapping] = useState(false);
-  const [swapError, setSwapError] = useState<string | null>(null);
-  const [swapTx, setSwapTx] = useState<{
-    hash: string;
-    ledger: number | null;
-    sent: string;
-    asset: string;
-    minOut: string;
-    outAsset: string;
-  } | null>(null);
-
-  const sendAssetCode = direction === 'XLM_TO_USDC' ? 'XLM' : 'USDC';
-  const recvAssetCode = direction === 'XLM_TO_USDC' ? 'USDC' : 'XLM';
-
-  useEffect(() => {
-    const num = Number(amount);
-    if (!Number.isFinite(num) || num <= 0) {
-      setQuote(null);
-      setQuoteError(null);
-      return;
-    }
-
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setQuoteLoading(true);
-      setQuoteError(null);
-      try {
-        const res = await fetch(
-          `/api/defi/quote?direction=${direction}&amount=${encodeURIComponent(amount.trim())}`,
-          { cache: 'no-store' }
-        );
-        const json = (await res.json()) as {
-          ok: boolean;
-          data?: QuoteData;
-          error?: { message?: string };
-        };
-        if (cancelled) return;
-        if (!json.ok || !json.data) {
-          setQuote(null);
-          setQuoteError(json.error?.message ?? 'No live liquidity route available');
-          return;
-        }
-        setQuote(json.data);
-      } catch (err) {
-        if (!cancelled) {
-          setQuote(null);
-          setQuoteError(err instanceof Error ? err.message : 'Unable to fetch quote');
-        }
-      } finally {
-        if (!cancelled) setQuoteLoading(false);
-      }
-    }, 320);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [amount, direction]);
-
-  const numericAmount = Number(amount);
-  const numericCap = Number(maxCapXlm);
-  const impliedXlmValue =
-    direction === 'XLM_TO_USDC'
-      ? numericAmount
-      : quote
-        ? Number(quote.destinationAmount)
-        : 0;
-  const blockedByPolicy =
-    Number.isFinite(numericCap) && numericCap > 0 && impliedXlmValue > numericCap;
-
-  const slipFactor = Math.max(0.01, 1 - Number(slippagePct) / 100);
-  const minReceived = quote
-    ? (Number(quote.destinationAmount) * slipFactor).toFixed(7)
-    : null;
-
-  const swapReadiness = evaluateSwapReadiness({
-    direction,
+  const walletSnapshot = {
+    publicKey,
     connectionStatus,
     balanceStatus,
     trustlineStatus,
     xlmBalance,
     usdcBalance,
-    sendAmount: amount,
-    hasValidQuote: Boolean(quote),
-    minReceived,
-    blockedByPolicy,
-    policyCapXlm: maxCapXlm,
+  };
+
+  const quoteValidation = validateSwapQuote({
+    quote: swapState.quote,
+    expectedDirection: swapState.direction,
+    expectedSourceAmount: swapState.amount,
+    activeRequestId: swapState.quoteRequestId,
+    isQuoteLoading: swapState.quoteLoading,
+    quoteError: swapState.quoteError,
+    slippagePct: swapState.slippagePct,
   });
 
-  async function handleSwap(e: React.FormEvent) {
-    e.preventDefault();
-    setSwapError(null);
-    setSwapTx(null);
+  const { impliedXlmValue, blockedByPolicy } = evaluateSwapPolicyCap({
+    direction: swapState.direction,
+    sendAmount: swapState.amount,
+    maxCapXlm: swapState.maxCapXlm,
+    quoteValidation,
+  });
 
+  const swapReadiness = evaluateSwapReadiness({
+    direction: swapState.direction,
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
+    xlmBalance,
+    usdcBalance,
+    sendAmount: swapState.amount,
+    hasValidQuote: quoteValidation.valid,
+    minReceived: quoteValidation.snapshot?.minReceived ?? null,
+    blockedByPolicy,
+    policyCapXlm: swapState.maxCapXlm,
+    isSubmitting: swapState.submitting,
+    slippagePct: swapState.slippagePct,
+    quoteValidation,
+  });
+
+  const derived = controllerRef.current.getDerivedState(walletSnapshot);
+  const { sendAssetCode, recvAssetCode } = derived;
+  const minReceived = quoteValidation.snapshot?.minReceived ?? null;
+  const activeSnapshot = quoteValidation.valid ? quoteValidation.snapshot : null;
+
+  const trustlineDisclosure = getTrustlineDisclosure(
+    swapState.direction,
+    connectionStatus,
+    trustlineStatus
+  );
+
+  function handleSwap(e: React.FormEvent) {
+    e.preventDefault();
     if (!publicKey) {
       openWalletSelector();
       return;
     }
-
-    await runGuardedSwapPreparation({
+    void runGuardedSwapPreparation({
       readiness: swapReadiness,
-      direction,
-      sendAmount: amount,
+      direction: swapState.direction,
+      sendAmount: swapState.amount,
       destMin: minReceived,
-      path: quote?.path ?? [],
-      onBlocked: (readiness) => {
-        setSwapError(readiness.userMessage ?? 'Swap preparation is currently blocked.');
+      path: activeSnapshot?.path ?? [],
+      validatedSnapshot: activeSnapshot,
+      recheckReadiness: () =>
+        controllerRef.current
+          ? controllerRef.current.getDerivedState(walletSnapshot).swapReadiness
+          : swapReadiness,
+      onBlocked: () => {
+        void controllerRef.current?.submitSwap(walletSnapshot, {
+          openWalletSelector,
+          executeAction,
+          refreshBalance,
+        });
       },
-      prepareAndExecute: async (payload) => {
-        setSwapping(true);
-        try {
-          const receipt = await executeAction({
-            action: 'sdex_swap',
-            role: 'buyer',
-            label: `SDEX Swap (${amount} ${sendAssetCode} → ${recvAssetCode})`,
-            args: {
-              direction: payload.direction,
-              sendAmount: payload.sendAmount,
-              destMin: payload.destMin,
-              addTrustline: payload.addTrustline,
-              path: payload.path,
-            },
-          });
-          setSwapTx({
-            hash: receipt.hash,
-            ledger: receipt.ledger,
-            sent: amount,
-            asset: sendAssetCode,
-            minOut: payload.destMin,
-            outAsset: recvAssetCode,
-          });
-          await refreshBalance();
-          return receipt;
-        } catch (err) {
-          setSwapError(err instanceof Error ? err.message : 'Swap failed on Stellar Testnet');
-          return null;
-        } finally {
-          setSwapping(false);
-        }
-      },
+      prepareAndExecute: () =>
+        controllerRef.current!.submitSwap(walletSnapshot, {
+          openWalletSelector,
+          executeAction,
+          refreshBalance,
+        }),
     });
   }
+
+  const formattedImpliedXlm =
+    impliedXlmValue !== null ? formatDecimalAsset(impliedXlmValue, 'XLM', 2, 2) : null;
+  const quoteIsUpdating =
+    swapState.quoteLoading ||
+    quoteValidation.reason === 'quote-updating' ||
+    quoteValidation.reason === 'quote-superseded' ||
+    quoteValidation.reason === 'quote-amount-mismatch' ||
+    quoteValidation.reason === 'quote-direction-mismatch';
 
   return (
     <div className="space-y-6">
@@ -304,9 +258,7 @@ export function LiveDefiWorkbench() {
             <button
               type="button"
               data-tour="defi-flip"
-              onClick={() =>
-                setDirection((d) => (d === 'XLM_TO_USDC' ? 'USDC_TO_XLM' : 'XLM_TO_USDC'))
-              }
+              onClick={() => controllerRef.current?.flipDirection()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-sky-200 transition-colors hover:border-sky-500"
             >
               <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -321,7 +273,7 @@ export function LiveDefiWorkbench() {
                 <span>You Pay</span>
                 <span className="font-mono tabular-nums text-slate-300">
                   {sendAssetCode} ·{' '}
-                  {direction === 'XLM_TO_USDC'
+                  {swapState.direction === 'XLM_TO_USDC'
                     ? walletDisplay.xlmAvailableLabel
                     : walletDisplay.usdcAvailableLabel}
                 </span>
@@ -333,8 +285,8 @@ export function LiveDefiWorkbench() {
                   min="0.1"
                   max="1000"
                   required
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  value={swapState.amount}
+                  onChange={(e) => controllerRef.current?.setAmount(e.target.value)}
                   className="min-w-0 flex-1 bg-transparent font-mono text-2xl font-bold text-white outline-none"
                   aria-label={`Amount of ${sendAssetCode} to swap`}
                 />
@@ -347,9 +299,9 @@ export function LiveDefiWorkbench() {
                   <button
                     key={preset}
                     type="button"
-                    onClick={() => setAmount(preset)}
+                    onClick={() => controllerRef.current?.setPresetAmount(preset)}
                     className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                      amount === preset
+                      swapState.amount === preset
                         ? 'border-sky-500 bg-sky-500/20 text-sky-200'
                         : 'border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-600 hover:text-white'
                     }`}
@@ -362,30 +314,41 @@ export function LiveDefiWorkbench() {
 
             {/* Receive Output */}
             <div data-tour="defi-quote" className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                 <span>Estimated Receive (Live SDEX)</span>
-                {quoteLoading ? (
-                  <span className="inline-flex items-center gap-1 text-sky-400">
+                {quoteIsUpdating ? (
+                  <span className="inline-flex items-center gap-1 text-sky-400" aria-live="polite">
                     <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                    Quoting…
+                    Updating quote…
                   </span>
-                ) : quote ? (
+                ) : activeSnapshot ? (
                   <span className="font-mono text-emerald-300">
-                    1 {sendAssetCode} ≈ {quote.rate} {recvAssetCode}
+                    1 {sendAssetCode} ≈ {activeSnapshot.rate} {recvAssetCode}
                   </span>
+                ) : quoteValidation.reason === 'quote-expired' || quoteValidation.reason === 'quote-failed' ? (
+                  <button
+                    type="button"
+                    onClick={() => controllerRef.current?.refreshQuote()}
+                    className="inline-flex items-center gap-1 font-medium text-sky-300 hover:text-sky-200 hover:underline"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    Refresh quote
+                  </button>
                 ) : null}
               </div>
               <div className="mt-2 flex items-center gap-3">
-                <div className="min-w-0 flex-1 font-mono text-2xl font-bold text-emerald-300">
-                  {quote ? Number(quote.destinationAmount).toFixed(4) : '—'}
+                <div className="min-w-0 flex-1 font-mono text-2xl font-bold text-emerald-300" aria-live="polite">
+                  {activeSnapshot ? Number(activeSnapshot.destinationAmount).toFixed(4) : '—'}
                 </div>
                 <span className="shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-semibold text-emerald-300">
                   {recvAssetCode}
                 </span>
               </div>
-              {quoteError ? (
-                <p className="mt-2 text-xs text-amber-300">{quoteError}</p>
-              ) : quote ? (
+              {swapState.quoteError ? (
+                <p className="mt-2 text-xs text-amber-300">{swapState.quoteError}</p>
+              ) : quoteValidation.reason === 'quote-expired' ? (
+                <p className="mt-2 text-xs text-amber-300">{quoteValidation.message}</p>
+              ) : activeSnapshot && minReceived ? (
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400">
                   <span>
                     Min received:{' '}
@@ -393,7 +356,7 @@ export function LiveDefiWorkbench() {
                       {minReceived} {recvAssetCode}
                     </strong>
                   </span>
-                  <span>Hops: {quote.path.length}</span>
+                  <span>Hops: {activeSnapshot.path.length}</span>
                   {trustlineDisclosure ? (
                     <span className="text-sky-300">{trustlineDisclosure}</span>
                   ) : null}
@@ -415,21 +378,21 @@ export function LiveDefiWorkbench() {
                     min="0.5"
                     max="1000"
                     step="0.5"
-                    value={maxCapXlm}
-                    onChange={(e) => setMaxCapXlm(e.target.value)}
+                    value={swapState.maxCapXlm}
+                    onChange={(e) => controllerRef.current?.setMaxCapXlm(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 font-mono text-slate-100"
                   />
                 </label>
                 <div className="text-xs">
                   <span className="text-slate-400">Max Slippage Tolerance</span>
                   <div className="mt-1 grid grid-cols-3 gap-1.5">
-                    {['0.5', '1.0', '2.0'].map((pct) => (
+                    {SUPPORTED_SLIPPAGE_PCTS.map((pct) => (
                       <button
                         key={pct}
                         type="button"
-                        onClick={() => setSlippagePct(pct)}
+                        onClick={() => controllerRef.current?.setSlippagePct(pct)}
                         className={`rounded-lg border py-2 font-mono text-xs transition-colors ${
-                          slippagePct === pct
+                          swapState.slippagePct === pct
                             ? 'border-indigo-400 bg-indigo-500/25 font-semibold text-indigo-100'
                             : 'border-slate-700 bg-slate-950/70 text-slate-400 hover:text-white'
                         }`}
@@ -450,8 +413,8 @@ export function LiveDefiWorkbench() {
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
                 <span>
                   <strong>Blocked by Policy Guardrail:</strong> Swap value (~
-                  {impliedXlmValue.toFixed(2)} XLM) exceeds your configured cap of{' '}
-                  {maxCapXlm} XLM. Lower the amount or raise the cap to proceed.
+                  {formattedImpliedXlm ?? '—'}) exceeds your configured cap of{' '}
+                  {swapState.maxCapXlm} XLM. Lower the amount or raise the cap to proceed.
                 </span>
               </div>
             ) : publicKey && !swapReadiness.canPrepare && swapReadiness.userMessage ? (
@@ -481,6 +444,15 @@ export function LiveDefiWorkbench() {
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                     Retry verification
                   </button>
+                ) : swapReadiness.canRefreshQuote ? (
+                  <button
+                    type="button"
+                    onClick={() => controllerRef.current?.refreshQuote()}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-sky-500/50 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-200 transition-colors hover:bg-sky-500/20"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    Refresh quote
+                  </button>
                 ) : null}
               </div>
             ) : null}
@@ -489,7 +461,7 @@ export function LiveDefiWorkbench() {
               type="submit"
               data-tour="defi-swap-btn"
               disabled={
-                swapping ||
+                swapState.submitting ||
                 connecting ||
                 (Boolean(publicKey) && !swapReadiness.canPrepare)
               }
@@ -500,7 +472,7 @@ export function LiveDefiWorkbench() {
                   <Wallet className="h-4 w-4" aria-hidden="true" />
                   Connect Wallet to Swap
                 </>
-              ) : swapping ? (
+              ) : swapState.submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Signing &amp; Executing on Stellar DEX…
@@ -508,31 +480,32 @@ export function LiveDefiWorkbench() {
               ) : (
                 <>
                   <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-                  Swap {amount || '0'} {sendAssetCode} → {recvAssetCode} Live
+                  Swap {swapState.amount || '0'} {sendAssetCode} → {recvAssetCode} Live
                 </>
               )}
             </button>
           </form>
 
-          {swapError ? (
+          {swapState.swapError ? (
             <div
               role="alert"
               className="mt-3 rounded-lg border border-rose-800/80 bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-200"
             >
-              {swapError}
+              {swapState.swapError}
             </div>
           ) : null}
 
-          {swapTx ? (
+          {swapState.swapTx ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-800/70 bg-emerald-950/35 px-3.5 py-3 text-xs">
               <div className="flex items-center gap-2 text-emerald-200">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  Swapped {swapTx.sent} {swapTx.asset} for ≥ {Number(swapTx.minOut).toFixed(4)}{' '}
-                  {swapTx.outAsset} · Ledger {swapTx.ledger ?? 'pending'}
+                  Swapped {swapState.swapTx.sent} {swapState.swapTx.asset} for ≥{' '}
+                  {Number(swapState.swapTx.minOut).toFixed(4)} {swapState.swapTx.outAsset} · Ledger{' '}
+                  {swapState.swapTx.ledger ?? 'pending'}
                 </span>
               </div>
-              <StellarExplorerLink type="tx" value={swapTx.hash} />
+              <StellarExplorerLink type="tx" value={swapState.swapTx.hash} />
             </div>
           ) : null}
         </section>
@@ -552,9 +525,9 @@ export function LiveDefiWorkbench() {
             Real constant-product liquidity pools on Stellar Testnet. No fabricated APYs are displayed.
           </p>
 
-          {quote?.pools && quote.pools.length > 0 ? (
+          {swapState.pools.length > 0 ? (
             <div className="space-y-2.5">
-              {quote.pools.map((pool) => (
+              {swapState.pools.map((pool) => (
                 <div
                   key={pool.id}
                   className="rounded-xl border border-slate-800/90 bg-slate-950/60 p-3 text-xs"
@@ -580,7 +553,9 @@ export function LiveDefiWorkbench() {
             </div>
           ) : (
             <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 text-xs text-slate-400">
-              {quoteLoading ? 'Loading live Testnet pools…' : 'Enter a valid swap amount to inspect live Testnet AMM reserves.'}
+              {swapState.quoteLoading
+                ? 'Loading live Testnet pools…'
+                : 'Enter a valid swap amount to inspect live Testnet AMM reserves.'}
             </div>
           )}
 
