@@ -142,6 +142,13 @@ export function MobileDrawer({
   const [mounted, setMounted] = useState(false);
   const closeBtnRef = React.useRef<HTMLButtonElement | null>(null);
   const prevPathnameRef = React.useRef(pathname);
+  const prevFocusedRef = React.useRef<HTMLElement | null>(null);
+  const onCloseRef = React.useRef(onClose);
+  const routeChangedRef = React.useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     setMounted(true);
@@ -151,24 +158,32 @@ export function MobileDrawer({
   useEffect(() => {
     if (prevPathnameRef.current !== pathname) {
       prevPathnameRef.current = pathname;
-      if (open) onClose();
+      routeChangedRef.current = true;
+      if (open) onCloseRef.current();
     }
-  }, [pathname, open, onClose]);
+  }, [pathname, open]);
 
   useEffect(() => {
     if (!open) return;
+    routeChangedRef.current = false;
+    prevFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      if (!routeChangedRef.current && prevFocusedRef.current?.isConnected) {
+        prevFocusedRef.current.focus();
+      }
+      prevFocusedRef.current = null;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!mounted || !open) return null;
 
