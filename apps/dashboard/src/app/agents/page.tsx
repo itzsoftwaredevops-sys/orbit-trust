@@ -64,35 +64,35 @@ export default async function AgentsPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-2 pr-3 font-medium">Agent</th>
-                  <th className="py-2 pr-3 font-medium">Role</th>
-                  <th className="py-2 pr-3 font-medium">Agent ID (Hex)</th>
-                  <th className="py-2 pr-3 font-medium">Owner</th>
-                  <th className="py-2 pr-3 font-medium">Status</th>
-                  <th className="py-2 pr-3 font-medium">Ledger</th>
-                  <th className="py-2 font-medium">Registration Tx</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Agent</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Role</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Agent ID (Hex)</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Owner</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Status</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Ledger</th>
+                  <th className="whitespace-nowrap py-2 font-medium">Registration Tx</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {verifiedAgents.map((a) => (
                   <tr key={String(a.agentIdHex)}>
-                    <td className="py-2.5 pr-3 font-semibold text-slate-100">{a.name}</td>
-                    <td className="py-2.5 pr-3">
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-semibold text-slate-100">{a.name}</td>
+                    <td className="whitespace-nowrap py-2.5 pr-3">
                       <Badge tone="indigo">{a.role}</Badge>
                     </td>
-                    <td className="py-2.5 pr-3 font-mono text-sky-300">
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-sky-300">
                       {String(a.agentIdHex ?? '').slice(0, 14)}...
                     </td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-300">
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-slate-300">
                       {String(a.ownerPublicKey ?? '').slice(0, 12)}...
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="whitespace-nowrap py-2.5 pr-3">
                       <Badge tone="success">Verified On-Chain (Historical)</Badge>
                     </td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-400">
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono tabular-nums text-slate-400">
                       {a.registrationLedger ?? '—'}
                     </td>
-                    <td className="py-2.5">
+                    <td className="whitespace-nowrap py-2.5">
                       <StellarExplorerLink type="tx" value={String(a.registrationTxHash ?? '')} />
                     </td>
                   </tr>
