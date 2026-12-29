@@ -36,7 +36,7 @@ export default async function ProofsPage() {
     <div>
       <PageHeader
         title="Cryptographic Proof Explorer"
-        subtitle="Protocol 30 native on-chain Ed25519, NIST FIPS 204 ML-DSA-44, and Groth16 BN254 pairing verification."
+        subtitle="Check a signature, inspect a proof or change one byte to see why verification fails."
         badge="ProofVerifier · Historical On-Chain"
       />
 
@@ -44,7 +44,7 @@ export default async function ProofsPage() {
 
       <LiveProofWorkbench />
 
-      <div className="mb-6 rounded-xl border border-slate-800 bg-[#0d1424] px-4 py-3 text-xs text-slate-300">
+      <div className="mb-6 rounded-xl border border-slate-800 bg-surface px-4 py-3 text-xs text-slate-300">
         <strong className="text-slate-100">Cryptographic Scope Disclosure:</strong> Signature and
         zero-knowledge proof verification proves the exact mathematical or key-possession property
         tested; it does not independently prove real-world factual truth of off-chain statements.

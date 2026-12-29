@@ -63,6 +63,7 @@ export function SidebarNavLinks({
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? 'page' : undefined}
             title={!expanded ? item.label : undefined}
             aria-label={item.label}
             className={`flex h-10 items-center rounded-lg text-sm transition-colors ${
@@ -94,7 +95,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Primary Navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#070d1a]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="mx-auto grid h-16 max-w-lg grid-cols-5">
         {MOBILE_BOTTOM_TABS.map((tab) => {
@@ -167,11 +168,11 @@ export function MobileDrawer({
       className="fixed inset-0 z-[70] flex lg:hidden"
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/70"
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col border-r border-slate-800 bg-[#091020] shadow-2xl shadow-black">
+      <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col border-r border-slate-800 bg-surface shadow-black">
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-800 px-4">
           <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
             <img

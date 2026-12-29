@@ -2,18 +2,21 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 
 export function PageHeader({
+  level = 1,
   title,
   subtitle,
   badge,
 }: {
+  level?: 1 | 2;
   title: string;
   subtitle: string;
   badge?: string;
 }) {
+  const Heading = level === 2 ? 'h2' : 'h1';
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
+    <div className="page-heading mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-100">{title}</h1>
+        <Heading className="text-2xl font-semibold tracking-tight text-slate-100">{title}</Heading>
         <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
       </div>
       {badge ? <Badge tone="info">{badge}</Badge> : null}
@@ -58,7 +61,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`min-w-0 max-w-full [overflow-wrap:anywhere] rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm ${className}`}
+      className={`min-w-0 max-w-full [overflow-wrap:anywhere] panel rounded-xl border border-slate-800 bg-surface p-5 ${className}`}
     >
       {title ? (
         <div className="mb-4">
@@ -81,7 +84,7 @@ export function MetricCard({
   sublabel?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
+    <div className="rounded-xl border border-slate-800 bg-surface p-4">
       <div className="text-xs font-medium uppercase tracking-wider text-slate-400">{label}</div>
       <div className="mt-2 text-2xl font-semibold text-sky-400">{value}</div>
       {sublabel ? <div className="mt-1 font-mono text-xs text-slate-400">{sublabel}</div> : null}

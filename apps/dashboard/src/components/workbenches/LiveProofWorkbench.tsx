@@ -56,7 +56,7 @@ export function LiveProofWorkbench() {
   }
 
   return (
-    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-sky-800/70 bg-gradient-to-br from-[#0c162b] to-[#0a1220] p-5 shadow-sm">
+    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -64,7 +64,7 @@ export function LiveProofWorkbench() {
             <h2 className="text-base font-semibold text-slate-100">
               Sign &amp; Verify an Ed25519 Proof Live On-Chain
             </h2>
-            <Badge tone="success">Real Soroban Host Crypto · ProofVerifier</Badge>
+            <Badge tone="success">Testnet · ProofVerifier</Badge>
           </div>
           <p className="mt-1 text-xs text-slate-400">
             Signs your message inside your browser with WebCrypto Ed25519 and verifies it natively

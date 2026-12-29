@@ -17,11 +17,8 @@ const TOP_NAV = [
   { href: '/agents', label: 'Agents' },
   { href: '/policies', label: 'Policies' },
   { href: '/agreements', label: 'Escrow' },
-  { href: '/defi', label: 'DeFi' },
-  { href: '/payments', label: 'x402' },
-  { href: '/proofs', label: 'Proofs' },
-  { href: '/reputation', label: 'Reputation' },
-  { href: '/developers', label: 'SDK' },
+  { href: '/transactions', label: 'Activity' },
+  { href: '/developers', label: 'Developers' },
 ];
 
 const SIDEBAR_PIN_KEY = 'orbit_sidebar_pinned';
@@ -38,14 +35,14 @@ export function AppFrame({
   const { publicKey } = useWallet();
   const hasWallet = Boolean(publicKey);
 
-  const [pinned, setPinned] = useState(false);
+  const [pinned, setPinned] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(SIDEBAR_PIN_KEY) === '1') {
-        setPinned(true);
+      if (window.localStorage.getItem(SIDEBAR_PIN_KEY) === '0') {
+        setPinned(false);
       }
     } catch {
       // ignore storage errors
@@ -71,11 +68,11 @@ export function AppFrame({
   if (isLanding) {
     return (
       <div
-        className={`flex min-h-screen flex-col bg-[#050912] text-slate-100 ${
+        className={`flex min-h-screen flex-col bg-canvas text-slate-100 ${
           hasWallet ? 'pb-20 lg:pb-0' : ''
         }`}
       >
-        <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#050912]/85 backdrop-blur-md">
+        <header className="masthead sticky top-0 z-40 border-b border-slate-800/80 bg-canvas">
           <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-[60px] sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
               <button
@@ -105,7 +102,7 @@ export function AppFrame({
               </Link>
             </div>
 
-            <nav aria-label="Landing Navigation" className="hidden items-center gap-4 text-xs font-medium text-slate-300 xl:flex">
+            <nav aria-label="Landing Navigation" className="hidden items-center gap-6 text-sm font-medium text-slate-300 lg:flex">
               {TOP_NAV.map((item) => (
                 <Link
                   key={item.href}
@@ -118,12 +115,12 @@ export function AppFrame({
             </nav>
 
             <div className="flex shrink-0 items-center gap-2">
-              <WalletBar />
+              <div data-tour="connect-wallet-hero"><WalletBar /></div>
               <Link
-                href="/agreements"
-                className="hidden items-center gap-1 rounded-full border border-indigo-500/60 bg-indigo-500/20 px-3.5 py-1.5 text-xs font-semibold text-indigo-100 transition-colors hover:bg-indigo-500/30 sm:inline-flex"
+                href="/agents"
+                className="launch hidden items-center gap-1 rounded-full border border-indigo-500/60 bg-indigo-500/20 px-3.5 py-1.5 text-xs font-semibold text-indigo-100 transition-colors hover:bg-indigo-500/30 sm:inline-flex"
               >
-                Launch App
+                Open app
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -132,7 +129,7 @@ export function AppFrame({
 
         <main className="flex-1">{children}</main>
 
-        <footer className="border-t border-slate-800/80 bg-[#070b14] py-8 text-xs text-slate-400">
+        <footer className="border-t border-slate-800/80 bg-canvas py-8 text-xs text-slate-400">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex items-start gap-3">
               <img
@@ -185,7 +182,7 @@ export function AppFrame({
 
   // Full dApp workspace shell: desktop independently-scrollable icon rail + mobile drawer & wallet-gated bottom tabs
   return (
-    <div className="flex min-h-screen bg-[#070b14] text-slate-100 lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen bg-canvas text-slate-100 lg:h-screen lg:overflow-hidden">
       {/* Spacer reserves width when pinned (64 = 256px) or collapsed icon rail (68px) */}
       <div
         className={`relative hidden shrink-0 transition-[width] duration-200 ease-out lg:block ${
@@ -202,8 +199,8 @@ export function AppFrame({
               setHovered(false);
             }
           }}
-          className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-slate-800/90 bg-[#0a101f]/95 backdrop-blur-md transition-[width,box-shadow] duration-200 ease-out ${
-            isExpanded ? 'w-64 shadow-2xl shadow-black/70' : 'w-[68px]'
+          className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-slate-800/90 bg-surface transition-[width,box-shadow] duration-200 ease-out ${
+            isExpanded ? 'w-64' : 'w-[68px]'
           }`}
         >
           <div
@@ -230,7 +227,7 @@ export function AppFrame({
                     ORBIT TRUST
                   </div>
                   <div className="truncate whitespace-nowrap text-[10px] text-slate-400">
-                    Live Soroban dApp
+                    Stellar Testnet
                   </div>
                 </div>
               ) : null}
@@ -288,7 +285,7 @@ export function AppFrame({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-[#0a101f]/95 px-3 backdrop-blur-md lg:h-[60px] lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-surface px-3 lg:h-[60px] lg:px-8">
           <div className="flex min-w-0 items-center gap-2 lg:hidden">
             <button
               type="button"

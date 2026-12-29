@@ -1,6 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
-import { Bot, FileCheck2, Scale, ShieldCheck } from 'lucide-react';
+import { SettlementDiagram } from '@/components/interactive/SettlementDiagram';
 import { formatXlm, getServerOrbitClient, isJudgeMode, safeQuery } from '@/lib/orbit';
 import { ApiRecoveryNotice } from '@/components/ui/ApiRecoveryNotice';
 import { EscrowWalkthrough, type WalkthroughStep } from '@/components/interactive/EscrowWalkthrough';
@@ -231,113 +230,30 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      {/* FULL-BLEED EDITORIAL LANDING HERO */}
-      <section className="relative overflow-hidden border-b border-slate-800/80 bg-[#050912]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(14,165,233,0.20),transparent_50%),radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.18),transparent_48%),radial-gradient(ellipse_at_bottom_center,rgba(16,185,129,0.10),transparent_55%)]"
-        />
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="success">
-              {netRes.data
-                ? `LIVE ON STELLAR TESTNET · PROTOCOL ${netRes.data.protocolVersion} · LEDGER ${netRes.data.latestLedger}`
-                : 'LIVE ON STELLAR TESTNET · PROTOCOL 30'}
-            </Badge>
-            <Badge tone="indigo">Non-Custodial · Freighter &amp; Testnet Demo Wallet</Badge>
+      <section className="intro">
+        <div className="intro-inner">
+          <div>
+            <p className="intro-kicker">Agent payments on Stellar Testnet</p>
+            <h1>Give agents a budget.<br /><em>Keep control.</em></h1>
+            <p className="intro-copy">
+              Set spending limits, hold funds in escrow and release payment
+              when you approve the work.
+            </p>
+            <HeroJudgeActions />
+            <span className="sr-only">No wallet required to explore.</span>
           </div>
-
-          <h1 className="mt-6 max-w-4xl text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-            Trust Every Agent.{' '}
-            <span className="bg-gradient-to-r from-sky-400 via-indigo-300 to-emerald-300 bg-clip-text text-transparent">
-              Verify Every Action.
-            </span>{' '}
-            Settle Every Promise.
-          </h1>
-
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            Explore verified Stellar Testnet activity, agent policies, escrow settlements and
-            cryptographic proofs. <strong className="text-white">No wallet required to explore.</strong>
-          </p>
-
-          <HeroJudgeActions />
-
-          {/* 4 Live On-Chain Action Cards */}
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Link
-              href="/agents"
-              className="group rounded-2xl border border-slate-800/90 bg-[#0b1222]/90 p-5 transition-all hover:border-sky-500/70 hover:bg-[#0d172c]"
-            >
-              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
-                <Bot className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="mt-3 text-sm font-semibold text-white group-hover:text-sky-300">
-                1. Register Agent On-Chain →
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Execute a real <code className="text-sky-300">AgentRegistry.register_agent</code> tx
-                with your SHA-256 key commitment.
-              </p>
-            </Link>
-
-            <Link
-              href="/policies"
-              className="group rounded-2xl border border-slate-800/90 bg-[#0b1222]/90 p-5 transition-all hover:border-indigo-500/70 hover:bg-[#0f1530]"
-            >
-              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400">
-                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="mt-3 text-sm font-semibold text-white group-hover:text-indigo-300">
-                2. Deploy Spending Policy →
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Enforce real per-tx &amp; cumulative XLM caps on{' '}
-                <code className="text-indigo-300">PolicyManager</code>.
-              </p>
-            </Link>
-
-            <Link
-              href="/agreements"
-              className="group rounded-2xl border border-slate-800/90 bg-[#0b1222]/90 p-5 transition-all hover:border-emerald-500/70 hover:bg-[#0a1d24]"
-            >
-              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-                <Scale className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="mt-3 text-sm font-semibold text-white group-hover:text-emerald-300">
-                3. Fund &amp; Settle Escrow →
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Run all 6 stages of <code className="text-emerald-300">TrustEscrow</code> with
-                real Buyer &amp; Provider Testnet wallets.
-              </p>
-            </Link>
-
-            <Link
-              href="/proofs"
-              className="group rounded-2xl border border-slate-800/90 bg-[#0b1222]/90 p-5 transition-all hover:border-amber-500/70 hover:bg-[#191624]"
-            >
-              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
-                <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="mt-3 text-sm font-semibold text-white group-hover:text-amber-300">
-                4. Verify Ed25519 On-Chain →
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Sign a message in browser and verify it natively on{' '}
-                <code className="text-amber-300">ProofVerifier</code>.
-              </p>
-            </Link>
-          </div>
+          <SettlementDiagram />
         </div>
       </section>
 
       {/* Main Content Container */}
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <PageHeader
+          level={2}
           title="Protocol Overview"
           subtitle={
             judge
-              ? 'Live Stellar Testnet contracts paired with verified historical evidence (2026-12-16) and live RPC telemetry.'
+              ? 'Snapshot from 16 December 2026. The network status updates separately.'
               : 'Live Stellar Testnet infrastructure metrics, deployed Soroban contracts, and indexed agent activity.'
           }
           badge={
@@ -349,7 +265,7 @@ export default async function DashboardPage() {
 
         {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="metrics grid sm:grid-cols-2 lg:grid-cols-4">
           <MetricCard
             label={judge ? 'Contracts in Manifest' : 'Live Soroban Contracts'}
             value={contractsRes.error ? '—' : contractEntries.length}
@@ -516,7 +432,7 @@ export default async function DashboardPage() {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <Card
-            title="Deployed Soroban Contracts (Manifest — Stellar Testnet)"
+            title="Testnet contracts"
             description="Authoritative on-chain enforcement layer verified during Protocol 30 deployment."
           >
             {contractEntries.length === 0 ? (
@@ -540,7 +456,7 @@ export default async function DashboardPage() {
           </Card>
 
           <Card
-            title="Recent Historical Indexed Soroban Events"
+            title="Events from the Testnet archive"
             description="Contract events synced from Stellar Testnet via StellarEventIndexer (snapshot 2026-12-16)."
           >
             {eventsRes.data.length === 0 ? (
@@ -584,7 +500,7 @@ export default async function DashboardPage() {
         </div>
 
         <Card
-          title="Data Provenance: Live RPC vs. Snapshot Development Records"
+          title="Where the data comes from"
           description="Explicit separation between verified blockchain history, live network telemetry, and unconfirmed API development rows."
           className="mt-6"
         >

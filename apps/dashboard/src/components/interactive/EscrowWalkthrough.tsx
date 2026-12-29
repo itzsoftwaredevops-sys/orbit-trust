@@ -20,60 +20,39 @@ export interface WalkthroughStep {
 }
 
 export function EscrowWalkthrough({ steps }: { steps: WalkthroughStep[] }) {
-  const [selectedIdx, setSelectedIdx] = useState(2); // Default to 1.0 XLM Escrow highlight
+  const [selectedIdx, setSelectedIdx] = useState(0);
   const active = steps[selectedIdx] ?? steps[0];
 
   if (!active) return null;
 
   return (
-    <section
-      id="agent-walkthrough"
-      className="mt-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm"
-    >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <section id="agent-walkthrough" className="walk mt-8">
+      <div className="walk-heading">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">
-            Interactive Agent-to-Agent Trust Flow (ResearchBot → DataAgent)
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Click any stage to inspect the enforcing Soroban contract, verified Testnet transaction,
-            and adversarial attack blocked on-chain.
-          </p>
+          <h2>Follow an agent purchase</h2>
+          <p>ResearchBot hires DataAgent. See what each contract checks before funds move.</p>
         </div>
-        <Badge tone="indigo">7-Stage Protocol Walkthrough</Badge>
+        <span>
+          Step {selectedIdx + 1} of {steps.length}
+        </span>
       </div>
-
-      <div className="flex flex-wrap gap-2">
-        {steps.map((step, idx) => {
-          const isActive = idx === selectedIdx;
-          return (
-            <button
-              key={step.id}
-              type="button"
-              onClick={() => setSelectedIdx(idx)}
-              className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                isActive
-                  ? 'border-sky-500 bg-sky-500/20 text-sky-100'
-                  : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600 hover:text-white'
-              }`}
-            >
-              <span
-                className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] ${
-                  isActive ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-300'
-                }`}
-              >
-                {step.number}
-              </span>
-              <span className="[overflow-wrap:anywhere]">{step.shortTitle}</span>
-            </button>
-          );
-        })}
+      <div className="steps" role="group" aria-label="Purchase stages">
+        {steps.map((step, idx) => (
+          <button
+            key={step.id}
+            type="button"
+            aria-pressed={idx === selectedIdx}
+            onClick={() => setSelectedIdx(idx)}
+          >
+            <span>0{step.number}</span>
+            {step.shortTitle}
+          </button>
+        ))}
       </div>
-
-      <div className="mt-4 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4 lg:grid-cols-3">
+      <div aria-live="polite" className="step-detail">
         <div className="min-w-0 lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-slate-100">
+            <h3 className="text-lg font-semibold text-slate-100">
               {active.number}. {active.title}
             </h3>
             <Badge tone="info">{active.contract}</Badge>
@@ -101,14 +80,30 @@ export function EscrowWalkthrough({ steps }: { steps: WalkthroughStep[] }) {
         <div className="min-w-0 rounded-lg border border-amber-900/60 bg-amber-950/25 p-3.5 text-xs">
           <div className="flex items-center gap-1.5 font-semibold text-amber-200">
             <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Adversarial Check Verified
+            What the rule prevents
           </div>
           <p className="mt-1.5 leading-relaxed text-amber-100/85">{active.attackBlocked}</p>
           <div className="mt-2 inline-flex items-center gap-1 rounded border border-emerald-800/70 bg-emerald-950/50 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
             <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
-            Blocked: {active.errorCode}
+            {active.errorCode}
           </div>
         </div>
+      </div>
+      <div className="step-actions">
+        <button
+          type="button"
+          disabled={selectedIdx === 0}
+          onClick={() => setSelectedIdx(selectedIdx - 1)}
+        >
+          ← Previous
+        </button>
+        {selectedIdx < steps.length - 1 ? (
+          <button type="button" onClick={() => setSelectedIdx(selectedIdx + 1)}>
+            Next · {steps[selectedIdx + 1]?.shortTitle} →
+          </button>
+        ) : (
+          <a href="#live-verifier">Verify on Stellar →</a>
+        )}
       </div>
     </section>
   );

@@ -199,16 +199,16 @@ export function LiveChainVerifier() {
   return (
     <section
       id="live-verifier"
-      className="mt-6 min-w-0 max-w-full rounded-xl border border-sky-900/70 bg-gradient-to-br from-[#0d1424] via-[#0c162b] to-[#0a1220] p-5 shadow-sm"
+      className="mt-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-sky-400" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-100">
-              Live Independent Verification Console
+              Check Stellar Testnet
             </h2>
-            <Badge tone="info">Read-Only Soroban RPC · Zero Mocks</Badge>
+            <Badge tone="info">Read-only RPC</Badge>
           </div>
           <p className="mt-1 text-xs text-slate-400">
             Independently verifies Stellar Testnet health, recent ORBIT TRUST contract activity,

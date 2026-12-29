@@ -7,7 +7,7 @@ export default function DevelopersPage() {
     <div>
       <PageHeader
         title="Developer Portal & TypeScript SDK"
-        subtitle="Integrate autonomous AI agents with ORBIT TRUST using @orbit-trust/sdk across Node.js, Next.js, and browsers."
+        subtitle="Try a read-only request or build the TypeScript SDK from the repository."
         badge="@orbit-trust/sdk@0.8.0-rc.1"
       />
 

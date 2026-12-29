@@ -263,7 +263,7 @@ export function SpotlightTour() {
   const cardLeft = Math.max(12, Math.min(rect.vw - cardWidth - 12, preferredLeft));
 
   const maskClass =
-    'fixed z-[60] bg-[#030712]/72 backdrop-blur-[5px] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out';
+    'fixed z-[60] bg-[#030712]/72 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out';
 
   return createPortal(
     <div role="presentation">
@@ -315,7 +315,7 @@ export function SpotlightTour() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="spotlight-tour-title"
-        className="fixed z-[62] rounded-2xl border border-sky-500/60 bg-[#0b1326]/95 p-4 shadow-2xl shadow-black/80 outline-none motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out"
+        className="fixed z-[62] rounded-2xl border border-sky-500/60 bg-surface p-4 shadow-black/80 outline-none motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out"
         style={{
           top: cardTop,
           left: cardLeft,

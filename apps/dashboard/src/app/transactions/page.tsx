@@ -21,7 +21,7 @@ export default async function TransactionsPage() {
     <div>
       <PageHeader
         title="Testnet Transaction & Event Explorer"
-        subtitle="Verified historical Soroban contract events separated strictly from unsigned AWAITING_SIGNATURE API transaction intents."
+        subtitle="Trace a contract event to its ledger. Unsigned requests appear in a separate list below."
         badge={eventsRes.error ? 'Events Unavailable' : `${eventsRes.data.length} Historical Events`}
       />
 
@@ -77,50 +77,53 @@ export default async function TransactionsPage() {
         )}
       </Card>
 
-      <Card
-        title={`Pending Unsigned API Transaction Intents (${txRes.error ? '—' : txRes.data.length})`}
-        description="IMPORTANT: AWAITING_SIGNATURE records are unsigned API development intents — they are NOT confirmed Stellar transactions."
-        className="mt-6"
-      >
-        {txRes.error ? (
-          <EmptyState
-            title="Transaction intents unavailable"
-            description="Retry once the read-only ORBIT TRUST API responds."
-          />
-        ) : txRes.data.length === 0 ? (
-          <EmptyState
-            title="No API transaction intents recorded"
-            description="No unsigned transaction intents exist in this snapshot."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-2 pr-3 font-medium">Method</th>
-                  <th className="py-2 pr-3 font-medium">Status</th>
-                  <th className="py-2 font-medium">Target Contract</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {txRes.data.slice(0, 20).map((t, i) => (
-                  <tr key={String(t.id ?? i)}>
-                    <td className="py-2 pr-3 font-mono text-slate-200">{String(t.method)}</td>
-                    <td className="py-2 pr-3">
-                      <Badge tone={t.status === 'CONFIRMED' ? 'success' : 'warning'}>
-                        {String(t.status)}
-                      </Badge>
-                    </td>
-                    <td className="py-2">
-                      <StellarExplorerLink type="contract" value={String(t.contract_id ?? '')} />
-                    </td>
+      <details className="snapshot">
+        <summary>Unsigned requests · awaiting signature</summary>
+        <Card
+          title={`Pending Unsigned API Transaction Intents (${txRes.error ? '—' : txRes.data.length})`}
+          description="IMPORTANT: AWAITING_SIGNATURE records are unsigned API development intents — they are NOT confirmed Stellar transactions."
+          className="mt-6"
+        >
+          {txRes.error ? (
+            <EmptyState
+              title="Transaction intents unavailable"
+              description="Retry once the read-only ORBIT TRUST API responds."
+            />
+          ) : txRes.data.length === 0 ? (
+            <EmptyState
+              title="No API transaction intents recorded"
+              description="No unsigned transaction intents exist in this snapshot."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400">
+                    <th className="py-2 pr-3 font-medium">Method</th>
+                    <th className="py-2 pr-3 font-medium">Status</th>
+                    <th className="py-2 font-medium">Target Contract</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {txRes.data.slice(0, 20).map((t, i) => (
+                    <tr key={String(t.id ?? i)}>
+                      <td className="py-2 pr-3 font-mono text-slate-200">{String(t.method)}</td>
+                      <td className="py-2 pr-3">
+                        <Badge tone={t.status === 'CONFIRMED' ? 'success' : 'warning'}>
+                          {String(t.status)}
+                        </Badge>
+                      </td>
+                      <td className="py-2">
+                        <StellarExplorerLink type="contract" value={String(t.contract_id ?? '')} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </details>
     </div>
   );
 }

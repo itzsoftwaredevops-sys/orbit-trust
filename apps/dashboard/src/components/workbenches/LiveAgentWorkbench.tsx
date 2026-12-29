@@ -75,15 +75,15 @@ export function LiveAgentWorkbench() {
   }
 
   return (
-    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-sky-800/70 bg-gradient-to-br from-[#0c162b] to-[#0a1220] p-5 shadow-sm">
+    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Bot className="h-4 w-4 text-sky-400" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-100">
-              Register a Live Agent On-Chain
+              Register an agent
             </h2>
-            <Badge tone="success">Real Soroban Tx · AgentRegistry</Badge>
+            <Badge tone="success">Testnet transaction · AgentRegistry</Badge>
           </div>
           <p className="mt-1 text-xs text-slate-400">
             Creates a unique 32-byte agent identity with SHA-256 key commitment directly in{' '}

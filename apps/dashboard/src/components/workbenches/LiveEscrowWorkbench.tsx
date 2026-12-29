@@ -127,15 +127,15 @@ export function LiveEscrowWorkbench() {
   }
 
   return (
-    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-emerald-800/70 bg-gradient-to-br from-[#0a1c22] to-[#0a1220] p-5 shadow-sm">
+    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Scale className="h-4 w-4 text-emerald-400" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-100">
-              Live 6-Stage Conditional Escrow Studio
+              Create an escrow agreement
             </h2>
-            <Badge tone="success">Real Soroban Tx · TrustEscrow</Badge>
+            <Badge tone="success">Testnet transaction · TrustEscrow</Badge>
           </div>
           <p className="mt-1 text-xs text-slate-400">
             Execute the full Buyer ↔ Provider escrow lifecycle on Stellar Testnet:{' '}
@@ -256,7 +256,7 @@ export function LiveEscrowWorkbench() {
                       type="button"
                       disabled={busyKey !== null}
                       onClick={() => void advance(ag, 'IN_PROGRESS', 'start_execution', 'provider')}
-                      className="rounded-lg bg-indigo-500 px-3 py-1.5 font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
+                      className="rounded-lg bg-indigo-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-indigo-400 disabled:opacity-50"
                     >
                       {busyKey === `${ag.agreementIdHex}-start_execution` ? 'Starting…' : '3. Start Execution (Provider)'}
                     </button>
@@ -266,7 +266,7 @@ export function LiveEscrowWorkbench() {
                       type="button"
                       disabled={busyKey !== null}
                       onClick={() => void advance(ag, 'EVIDENCE_SUBMITTED', 'submit_evidence', 'provider')}
-                      className="rounded-lg bg-indigo-500 px-3 py-1.5 font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
+                      className="rounded-lg bg-indigo-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-indigo-400 disabled:opacity-50"
                     >
                       {busyKey === `${ag.agreementIdHex}-submit_evidence` ? 'Submitting…' : '4. Submit Evidence (Provider)'}
                     </button>

@@ -15,7 +15,7 @@ export default async function SettingsPage() {
     <div>
       <PageHeader
         title="Network & Security Settings"
-        subtitle="Separation between live Stellar Testnet RPC health, historical evidence boundaries, and custody/session safeguards."
+        subtitle="Check the network, review signing permissions and test the read-only API."
         badge="Testnet Enforced"
       />
 

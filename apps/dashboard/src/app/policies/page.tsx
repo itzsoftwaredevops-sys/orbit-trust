@@ -50,7 +50,7 @@ export default async function PoliciesPage() {
     <div>
       <PageHeader
         title="Spending Policies"
-        subtitle="Programmable per-transaction caps, cumulative quotas, and asset allowlists enforced on-chain by PolicyManager."
+        subtitle="Choose what an agent can spend on each purchase and across its entire budget."
         badge="PolicyManager Authoritative"
       />
 
@@ -59,7 +59,7 @@ export default async function PoliciesPage() {
       <LivePolicyWorkbench />
 
       {contractsRes.data ? (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0d1424] px-4 py-3 text-xs text-slate-300">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-surface px-4 py-3 text-xs text-slate-300">
           <span>
             Final financial spending authorization is enforced on-chain by{' '}
             <strong className="text-slate-100">PolicyManager</strong>. API values below are a
@@ -73,8 +73,8 @@ export default async function PoliciesPage() {
       ) : null}
 
       <Card
-        title="Verified On-Chain Spending Policy — Historical Testnet (2026-12-16)"
-        description="ResearchBot buyer policy enforced on PolicyManager during the Phase 4 autonomous escrow demonstration."
+        title="Spending policy · 16 December 2026"
+        description="PolicyManager applied these limits to ResearchBot’s purchase on Stellar Testnet."
       >
         {phase4?.policy?.policyIdHex ? (
           <div className="grid gap-4 text-xs md:grid-cols-2">
@@ -138,64 +138,67 @@ export default async function PoliciesPage() {
 
       <PolicyGuardrailPlayground />
 
-      <Card
-        title={`Historical API Development Policy Records (${agentsRes.error || policiesErrored ? '—' : allPolicies.length})`}
-        description="Operational policy records from the saved development snapshot (showing first 10 API agent records). Not confirmed on-chain unless matched above."
-        className="mt-6"
-      >
-        {agentsRes.error || policiesErrored ? (
-          <EmptyState
-            title="Snapshot policy records unavailable"
-            description="Retry once the read-only ORBIT TRUST API responds."
-          />
-        ) : allPolicies.length === 0 ? (
-          <EmptyState
-            title="No policies stored in snapshot index"
-            description="No development policy records matched the first 10 agents."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-2 pr-3 font-medium">Policy ID</th>
-                  <th className="py-2 pr-3 font-medium">API Status</th>
-                  <th className="py-2 pr-3 font-medium">Max / Tx (stroops)</th>
-                  <th className="py-2 pr-3 font-medium">Max Cumulative</th>
-                  <th className="py-2 pr-3 font-medium">Allowed Asset</th>
-                  <th className="py-2 font-medium">Expires At</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {allPolicies.map((p, i) => (
-                  <tr key={String(p.id ?? i)}>
-                    <td className="py-2.5 pr-3 font-mono text-sky-300">
-                      {String(p.policy_id_hex ?? '').slice(0, 14)}...
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <Badge tone={p.status === 'ACTIVE' ? 'neutral' : 'danger'}>
-                        {String(p.status ?? 'UNKNOWN')}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-200">
-                      {String(p.max_per_tx ?? '—')}
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-200">
-                      {String(p.max_cumulative ?? '—')}
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-400">
-                      {String(p.allowed_asset ?? '').slice(0, 12)}...
-                    </td>
-                    <td className="py-2.5 font-mono text-slate-400">
-                      {String(p.expires_at ?? '—')}
-                    </td>
+      <details className="snapshot">
+        <summary>Development snapshot · spending policies</summary>
+        <Card
+          title={`Historical API Development Policy Records (${agentsRes.error || policiesErrored ? '—' : allPolicies.length})`}
+          description="Operational policy records from the saved development snapshot (showing first 10 API agent records). Not confirmed on-chain unless matched above."
+          className="mt-6"
+        >
+          {agentsRes.error || policiesErrored ? (
+            <EmptyState
+              title="Snapshot policy records unavailable"
+              description="Retry once the read-only ORBIT TRUST API responds."
+            />
+          ) : allPolicies.length === 0 ? (
+            <EmptyState
+              title="No policies stored in snapshot index"
+              description="No development policy records matched the first 10 agents."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400">
+                    <th className="py-2 pr-3 font-medium">Policy ID</th>
+                    <th className="py-2 pr-3 font-medium">API Status</th>
+                    <th className="py-2 pr-3 font-medium">Max / Tx (stroops)</th>
+                    <th className="py-2 pr-3 font-medium">Max Cumulative</th>
+                    <th className="py-2 pr-3 font-medium">Allowed Asset</th>
+                    <th className="py-2 font-medium">Expires At</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {allPolicies.map((p, i) => (
+                    <tr key={String(p.id ?? i)}>
+                      <td className="py-2.5 pr-3 font-mono text-sky-300">
+                        {String(p.policy_id_hex ?? '').slice(0, 14)}...
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <Badge tone={p.status === 'ACTIVE' ? 'neutral' : 'danger'}>
+                          {String(p.status ?? 'UNKNOWN')}
+                        </Badge>
+                      </td>
+                      <td className="py-2.5 pr-3 font-mono text-slate-200">
+                        {String(p.max_per_tx ?? '—')}
+                      </td>
+                      <td className="py-2.5 pr-3 font-mono text-slate-200">
+                        {String(p.max_cumulative ?? '—')}
+                      </td>
+                      <td className="py-2.5 pr-3 font-mono text-slate-400">
+                        {String(p.allowed_asset ?? '').slice(0, 12)}...
+                      </td>
+                      <td className="py-2.5 font-mono text-slate-400">
+                        {String(p.expires_at ?? '—')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </details>
     </div>
   );
 }
