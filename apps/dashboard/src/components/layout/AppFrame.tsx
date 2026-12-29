@@ -79,6 +79,7 @@ export function AppFrame({
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation menu"
+                aria-expanded={drawerOpen}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-500/60 lg:hidden"
               >
                 <Menu className="h-4.5 w-4.5" aria-hidden="true" />
@@ -291,6 +292,7 @@ export function AppFrame({
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-500/60"
             >
               <Menu className="h-4.5 w-4.5" aria-hidden="true" />

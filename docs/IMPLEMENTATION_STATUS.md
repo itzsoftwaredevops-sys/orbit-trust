@@ -47,4 +47,4 @@ Provisioned the isolated Neon Free read-only snapshot (`orbit_judge_reader`), de
 
 ## Phase 15 · Dashboard redesign candidate
 
-The public introduction explains how an agent purchase works. The seven-stage walkthrough starts with identity and links to the live verifier. The dashboard uses solid surfaces, persistent desktop labels and expandable development records. Existing wallet actions remain opt-in. This branch is for local review and does not change the RC.3 deployment or release tag.
+The public introduction explains how an agent purchase works. The seven-stage walkthrough starts with identity and links to the live verifier. The dashboard uses solid surfaces, persistent desktop labels and expandable development records. Existing wallet actions remain opt-in. This branch is for local review and does not change the RC.3 deployment or release tag. Local browser QA follow-up fixes prevent mid-character table wrapping on `/` and `/transactions`, stack the mobile agent lookup form with an explicit `aria-label` in `LiveReputationLookup`, and add `aria-expanded` to both mobile drawer triggers in `AppFrame`.

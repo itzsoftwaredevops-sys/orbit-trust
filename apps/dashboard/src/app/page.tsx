@@ -469,25 +469,25 @@ export default async function DashboardPage() {
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-800 text-slate-400">
-                      <th className="py-2 pr-3 font-medium">Contract</th>
-                      <th className="py-2 pr-3 font-medium">Event</th>
-                      <th className="py-2 pr-3 font-medium">Ledger</th>
-                      <th className="py-2 font-medium">Tx</th>
+                      <th className="whitespace-nowrap py-2 pr-3 font-medium">Contract</th>
+                      <th className="whitespace-nowrap py-2 pr-3 font-medium">Event</th>
+                      <th className="whitespace-nowrap py-2 pr-3 font-medium">Ledger</th>
+                      <th className="whitespace-nowrap py-2 font-medium">Tx</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
                     {eventsRes.data.slice(0, 8).map((ev, i) => (
                       <tr key={String(ev.id ?? i)}>
-                        <td className="py-2 pr-3 font-medium text-slate-200">
+                        <td className="whitespace-nowrap py-2 pr-3 font-medium text-slate-200">
                           {String(ev.contract_name ?? '—')}
                         </td>
-                        <td className="py-2 pr-3">
+                        <td className="whitespace-nowrap py-2 pr-3">
                           <Badge tone="info">{String(ev.event_type ?? 'event')}</Badge>
                         </td>
-                        <td className="py-2 pr-3 font-mono text-slate-400">
+                        <td className="whitespace-nowrap py-2 pr-3 font-mono tabular-nums text-slate-400">
                           {String(ev.ledger_sequence ?? '—')}
                         </td>
-                        <td className="py-2">
+                        <td className="whitespace-nowrap py-2">
                           <StellarExplorerLink type="tx" value={String(ev.tx_hash ?? '')} />
                         </td>
                       </tr>
