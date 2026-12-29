@@ -1,23 +1,31 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
+import { EvidenceJumpLink } from '@/components/ui/EvidenceJumpLink';
 
 export function PageHeader({
   level = 1,
   title,
   subtitle,
   badge,
+  action,
 }: {
   level?: 1 | 2;
   title: string;
   subtitle: string;
   badge?: string;
+  action?: { label: string; href: string };
 }) {
   const Heading = level === 2 ? 'h2' : 'h1';
   return (
     <div className="page-heading mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
-      <div>
+      <div className="min-w-0">
         <Heading className="text-2xl font-semibold tracking-tight text-slate-100">{title}</Heading>
         <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
+        {action ? (
+          <div className="mt-3">
+            <EvidenceJumpLink href={action.href} label={action.label} />
+          </div>
+        ) : null}
       </div>
       {badge ? <Badge tone="info">{badge}</Badge> : null}
     </div>

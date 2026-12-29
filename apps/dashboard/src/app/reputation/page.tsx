@@ -36,13 +36,14 @@ export default async function ReputationPage() {
         title="Reputation & Verifiable Agent History"
         subtitle="Review confirmed outcomes and see how they contribute to an advisory score."
         badge="authoritative: false (Derived Score)"
+        action={{ label: 'Inspect confirmed history', href: '#verified-reputation' }}
       />
 
       {failedSections.length > 0 ? <ApiRecoveryNotice sections={failedSections} /> : null}
 
       <LiveReputationLookup />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div id="verified-reputation" tabIndex={-1} className="grid scroll-mt-24 gap-4 outline-none sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Confirmed Records"
           value={
@@ -101,12 +102,12 @@ export default async function ReputationPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-2 pr-3 font-medium">Agent ID</th>
-                  <th className="py-2 pr-3 font-medium">Derived Score</th>
-                  <th className="py-2 pr-3 font-medium">Confidence Tier</th>
-                  <th className="py-2 pr-3 font-medium">Anti-Sybil</th>
-                  <th className="py-2 pr-3 font-medium">Verified Records</th>
-                  <th className="py-2 font-medium">Settled Volume</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Agent ID</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Derived Score</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Confidence Tier</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Anti-Sybil</th>
+                  <th className="whitespace-nowrap py-2 pr-3 font-medium">Verified Records</th>
+                  <th className="whitespace-nowrap py-2 font-medium">Settled Volume</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">

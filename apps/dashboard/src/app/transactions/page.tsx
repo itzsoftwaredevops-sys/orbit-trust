@@ -29,6 +29,7 @@ export default async function TransactionsPage() {
 
       <LiveSessionTxFeed />
 
+      <div id="verified-events" tabIndex={-1} className="scroll-mt-24 outline-none">
       <Card
         title="Verified Historical Soroban Contract Events (2026-12-16)"
         description="On-chain events indexed from Stellar Testnet. Historical Stellar Expert links may be affected by future SDF Testnet resets."
@@ -76,8 +77,9 @@ export default async function TransactionsPage() {
           </div>
         )}
       </Card>
+      </div>
 
-      <details className="snapshot">
+      <details id="unsigned-intents" className="snapshot scroll-mt-24">
         <summary>Unsigned requests · awaiting signature</summary>
         <Card
           title={`Pending Unsigned API Transaction Intents (${txRes.error ? '—' : txRes.data.length})`}

@@ -195,9 +195,10 @@ test('Wallet components expose Testnet Demo Wallet disclosure and Balance unavai
   const modal = readFileSync('apps/dashboard/src/components/wallet/WalletSelectorModal.tsx', 'utf8');
   const bar = readFileSync('apps/dashboard/src/components/wallet/WalletBar.tsx', 'utf8');
   const ctx = readFileSync('apps/dashboard/src/components/wallet/WalletContext.tsx', 'utf8');
+  const displayHelper = readFileSync('apps/dashboard/src/lib/wallet-display.ts', 'utf8');
   assert.equal(modal.includes('Create Testnet Demo Wallet'), true);
   assert.equal(modal.includes('No real-world monetary value'), true);
-  assert.equal(modal.includes('Balance unavailable'), true);
+  assert.equal(modal.includes('display.xlmDisplay') && displayHelper.includes('Balance unavailable'), true);
   assert.equal(bar.includes('Balance unavailable'), true);
   assert.equal(ctx.includes('Test SDF Network ; September 2015'), true);
 });

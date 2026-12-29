@@ -1,6 +1,12 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createAsyncStateGuard,
+  type AssetLookupStatus,
+  type TrustlineLookupStatus,
+  type WalletConnectionStatus,
+} from '@/lib/wallet-display';
 
 export interface LiveTxReceipt {
   id: string;
@@ -192,6 +198,10 @@ export interface WalletContextValue {
   xlmBalance: string | null;
   usdcBalance: string | null;
   hasUsdcTrustline: boolean;
+  connectionStatus: WalletConnectionStatus;
+  balanceStatus: AssetLookupStatus;
+  trustlineStatus: TrustlineLookupStatus;
+  balanceError: string | null;
   providerPublicKey: string | null;
   providerXlmBalance: string | null;
   connecting: boolean;
@@ -238,12 +248,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const providerRef = useRef<LocalEd25519Identity | null>(null);
   const activePublicKeyRef = useRef<string | null>(null);
   const activeModeRef = useRef<'freighter' | 'browser-testnet' | null>(null);
+  const refreshGuardRef = useRef(createAsyncStateGuard());
 
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [mode, setMode] = useState<'freighter' | 'browser-testnet' | null>(null);
   const [xlmBalance, setXlmBalance] = useState<string | null>(null);
   const [usdcBalance, setUsdcBalance] = useState<string | null>(null);
   const [hasUsdcTrustline, setHasUsdcTrustline] = useState(false);
+  const [balanceStatus, setBalanceStatus] = useState<AssetLookupStatus>('idle');
+  const [trustlineStatus, setTrustlineStatus] = useState<TrustlineLookupStatus>('idle');
+  const [balanceError, setBalanceError] = useState<string | null>(null);
   const [providerPublicKey, setProviderPublicKey] = useState<string | null>(null);
   const [providerXlmBalance, setProviderXlmBalance] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -269,35 +283,99 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const refreshCounts = useCallback(
     async (overridePub?: string | null) => {
       const pub = overridePub === undefined ? activePublicKeyRef.current : overridePub;
+      const token = refreshGuardRef.current.begin(pub ?? null);
       const qs = pub ? `?publicKey=${encodeURIComponent(pub)}` : '';
+
+      if (pub) {
+        setBalanceStatus('loading');
+        setTrustlineStatus('loading');
+        setBalanceError(null);
+      } else {
+        setBalanceStatus('idle');
+        setTrustlineStatus('idle');
+        setBalanceError(null);
+      }
+
       try {
         const [acctRes, portRes] = await Promise.allSettled([
           fetch(`/api/soroban/account${qs}`, { cache: 'no-store' }),
           pub ? fetch(`/api/defi/portfolio?publicKey=${encodeURIComponent(pub)}`, { cache: 'no-store' }) : Promise.resolve(null),
         ]);
-        if (acctRes.status === 'fulfilled') {
+
+        // Discard stale responses if wallet switched, disconnected, or unmounted
+        if (!refreshGuardRef.current.isCurrent(token, pub ?? null)) return;
+
+        let xlmResolved = false;
+        let portResolved = false;
+
+        if (acctRes.status === 'fulfilled' && acctRes.value.ok) {
           const json = (await acctRes.value.json()) as {
             ok: boolean;
             data?: { counts?: OnChainCounts; account?: { xlmBalance: string } | null };
           };
+          if (!refreshGuardRef.current.isCurrent(token, pub ?? null)) return;
           if (json.ok && json.data) {
             if (json.data.counts) setOnChainCounts(json.data.counts);
-            if (json.data.account) setXlmBalance(json.data.account.xlmBalance);
+            if (pub && json.data.account && typeof json.data.account.xlmBalance === 'string') {
+              setXlmBalance(json.data.account.xlmBalance);
+              xlmResolved = true;
+            }
           }
         }
-        if (portRes.status === 'fulfilled' && portRes.value) {
-          const pJson = (await portRes.value.json()) as {
-            ok: boolean;
-            data?: { xlmBalance: string; usdcBalance: string; hasUsdcTrustline: boolean };
-          };
-          if (pJson.ok && pJson.data) {
-            setXlmBalance(pJson.data.xlmBalance);
-            setUsdcBalance(pJson.data.usdcBalance);
-            setHasUsdcTrustline(Boolean(pJson.data.hasUsdcTrustline));
+
+        if (pub) {
+          if (portRes.status === 'fulfilled' && portRes.value && portRes.value.ok) {
+            const pJson = (await portRes.value.json()) as {
+              ok: boolean;
+              data?: { xlmBalance?: string; usdcBalance?: string; hasUsdcTrustline?: boolean };
+            };
+            if (!refreshGuardRef.current.isCurrent(token, pub)) return;
+            if (pJson.ok && pJson.data) {
+              portResolved = true;
+              if (typeof pJson.data.xlmBalance === 'string') {
+                setXlmBalance(pJson.data.xlmBalance);
+                xlmResolved = true;
+              }
+              if (typeof pJson.data.hasUsdcTrustline === 'boolean') {
+                if (pJson.data.hasUsdcTrustline) {
+                  setHasUsdcTrustline(true);
+                  setUsdcBalance(typeof pJson.data.usdcBalance === 'string' ? pJson.data.usdcBalance : null);
+                  setTrustlineStatus('active');
+                } else {
+                  setHasUsdcTrustline(false);
+                  setUsdcBalance(null);
+                  setTrustlineStatus('missing');
+                }
+              } else {
+                setHasUsdcTrustline(false);
+                setUsdcBalance(null);
+                setTrustlineStatus('unknown');
+              }
+            }
+          }
+
+          if (!portResolved) {
+            setHasUsdcTrustline(false);
+            setUsdcBalance(null);
+            setTrustlineStatus('error');
+            setBalanceError('Unable to verify USDC trustline status.');
+          }
+          setBalanceStatus(xlmResolved ? 'loaded' : 'error');
+          if (!xlmResolved) {
+            setXlmBalance(null);
+            setBalanceError('Balance unavailable. Retry connection.');
           }
         }
       } catch {
-        // Non-fatal UI refresh failure
+        if (!refreshGuardRef.current.isCurrent(token, pub ?? null)) return;
+        if (pub) {
+          setXlmBalance(null);
+          setUsdcBalance(null);
+          setHasUsdcTrustline(false);
+          setBalanceStatus('error');
+          setTrustlineStatus('error');
+          setBalanceError('Unable to reach Stellar Testnet balance service.');
+        }
       }
     },
     []
@@ -348,6 +426,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         if (netRes.error) return;
 
         if (netRes.networkPassphrase !== TESTNET_PASSPHRASE) {
+          refreshGuardRef.current.invalidate();
           setFreighterNetworkName(netRes.network || 'Unknown');
           if (isCurrentFreighter) {
             setFreighterModalState('wrong-network');
@@ -365,6 +444,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         setPublicKey(addrRes.address);
         setMode('freighter');
         if (changed) {
+          // Immediately clear previous wallet balances before loading new account
+          setXlmBalance(null);
+          setUsdcBalance(null);
+          setHasUsdcTrustline(false);
+          setBalanceStatus('loading');
+          setTrustlineStatus('loading');
+          setBalanceError(null);
           await refreshCounts(addrRes.address);
         }
       } catch {
@@ -386,6 +472,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('focus', onFocusOrVisible);
     document.addEventListener('visibilitychange', onFocusOrVisible);
     return () => {
+      refreshGuardRef.current.dispose();
       window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
@@ -447,6 +534,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
       setFreighterNetworkName(net.network || 'Unknown');
       if (net.networkPassphrase !== TESTNET_PASSPHRASE) {
+        refreshGuardRef.current.invalidate();
         setFreighterModalState('wrong-network');
         return;
       }
@@ -461,6 +549,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
       setPublicKey(access.address);
       setMode('freighter');
+      setXlmBalance(null);
+      setUsdcBalance(null);
+      setHasUsdcTrustline(false);
+      setBalanceStatus('loading');
+      setTrustlineStatus('loading');
+      setBalanceError(null);
       setFreighterModalState(null);
       setWalletSelectorOpen(false);
       await refreshCounts(access.address);
@@ -508,6 +602,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       setXlmBalance(fundJson.data?.xlmBalance ?? null);
       setUsdcBalance(null);
       setHasUsdcTrustline(false);
+      setBalanceStatus(fundJson.data?.xlmBalance ? 'loaded' : 'loading');
+      setTrustlineStatus('loading');
+      setBalanceError(null);
       setWalletSelectorOpen(false);
       await refreshCounts(id.publicKey);
       return id.publicKey;
@@ -583,6 +680,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, [publicKey, refreshCounts]);
 
   const disconnect = useCallback(() => {
+    refreshGuardRef.current.invalidate();
     buyerRef.current = null;
     activePublicKeyRef.current = null;
     activeModeRef.current = null;
@@ -596,6 +694,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setXlmBalance(null);
     setUsdcBalance(null);
     setHasUsdcTrustline(false);
+    setBalanceStatus('idle');
+    setTrustlineStatus('idle');
+    setBalanceError(null);
     setWalletError(null);
     setFreighterModalState(null);
     setWalletSelectorOpen(false);
@@ -767,6 +868,15 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const connectionStatus: WalletConnectionStatus =
+    freighterModalState === 'wrong-network'
+      ? 'wrong-network'
+      : connecting && !publicKey
+        ? 'connecting'
+        : publicKey
+          ? 'connected'
+          : 'disconnected';
+
   return (
     <WalletContext.Provider
       value={{
@@ -775,6 +885,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         xlmBalance,
         usdcBalance,
         hasUsdcTrustline,
+        connectionStatus,
+        balanceStatus,
+        trustlineStatus,
+        balanceError,
         providerPublicKey,
         providerXlmBalance,
         connecting,

@@ -4,10 +4,10 @@
 
 <h1 align="center">ORBIT TRUST</h1>
 
-<p align="center"><strong>Trust Every Agent. Verify Every Action. Settle Every Promise.</strong></p>
+<p align="center"><strong>Give agents a budget. Keep control.</strong></p>
 
 <p align="center">
-  Programmable trust infrastructure for autonomous AI agents on <strong>Stellar</strong> and <strong>Soroban</strong>—combining verifiable agent identity, delegated spending policies, conditional escrow, native Protocol 30 cryptographic verification, x402 V2 agentic payments, and explainable reputation.
+  Set spending limits for AI agents, hold payments in escrow and release funds when you approve the work. Built on <strong>Stellar Testnet (Protocol 30)</strong> and <strong>Soroban</strong>—combining verifiable agent identity, spending policies, conditional escrow, cryptographic verification, x402 V2 payments, and explainable reputation.
 </p>
 
 <p align="center">

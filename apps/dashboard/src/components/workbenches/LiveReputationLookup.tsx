@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Award, Loader2, Search } from 'lucide-react';
 import { Badge, StellarExplorerLink } from '@/components/ui/Primitives';
+import { formatOptionalInteger, formatStroopsToXlm } from '@/lib/wallet-display';
 
 const DATA_AGENT_ID = '081ea8e930f815fa380360993555c337359dc19b009dc5735870ce2510f176c2';
 
@@ -100,32 +101,32 @@ export function LiveReputationLookup() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <div className="text-slate-400">Total Records</div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-sky-300">
-                {String(result.summary.total_records ?? 0)}
+              <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-sky-300">
+                {formatOptionalInteger(result.summary.total_records)}
               </div>
             </div>
             <div>
               <div className="text-slate-400">Completions</div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-emerald-300">
-                {String(result.summary.completions ?? 0)}
+              <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-emerald-300">
+                {formatOptionalInteger(result.summary.completions)}
               </div>
             </div>
             <div>
               <div className="text-slate-400">Settlements</div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-emerald-300">
-                {String(result.summary.settlements ?? 0)}
+              <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-emerald-300">
+                {formatOptionalInteger(result.summary.settlements)}
               </div>
             </div>
             <div>
               <div className="text-slate-400">Resolved (Provider)</div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-indigo-300">
-                {String(result.summary.resolved_for_provider ?? 0)}
+              <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-indigo-300">
+                {formatOptionalInteger(result.summary.resolved_for_provider)}
               </div>
             </div>
             <div>
               <div className="text-slate-400">Total Settled</div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-amber-300">
-                {(Number(result.summary.total_settled_amount ?? 0) / 1e7).toFixed(2)} XLM
+              <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-amber-300">
+                {formatStroopsToXlm(result.summary.total_settled_amount, 2, 7) ?? 'Unavailable'}
               </div>
             </div>
           </div>

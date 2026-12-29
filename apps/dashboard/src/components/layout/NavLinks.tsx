@@ -105,13 +105,14 @@ export function MobileBottomNav() {
             <Link
               key={tab.href}
               href={tab.href}
+              aria-current={active ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
                 active ? 'text-sky-300' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               {active ? (
                 <span
-                  className="absolute top-0 h-0.5 w-8 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.8)]"
+                  className="absolute top-0 h-0.5 w-8 rounded-full bg-sky-400"
                   aria-hidden="true"
                 />
               ) : null}
@@ -139,29 +140,56 @@ export function MobileDrawer({
 }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const closeBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const prevPathnameRef = React.useRef(pathname);
+  const prevFocusedRef = React.useRef<HTMLElement | null>(null);
+  const onCloseRef = React.useRef(onClose);
+  const routeChangedRef = React.useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  // Close drawer automatically when navigating to another route
+  useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      routeChangedRef.current = true;
+      if (open) onCloseRef.current();
+    }
+  }, [pathname, open]);
+
   useEffect(() => {
     if (!open) return;
+    routeChangedRef.current = false;
+    prevFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      if (!routeChangedRef.current && prevFocusedRef.current?.isConnected) {
+        prevFocusedRef.current.focus();
+      }
+      prevFocusedRef.current = null;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!mounted || !open) return null;
 
   return createPortal(
     <div
+      id="mobile-navigation-drawer"
       role="dialog"
       aria-modal="true"
       aria-label="All ORBIT TRUST sections"
@@ -188,10 +216,11 @@ export function MobileDrawer({
             </div>
           </Link>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -206,6 +235,7 @@ export function MobileDrawer({
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
+                aria-current={active ? 'page' : undefined}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
                   active
                     ? 'border border-sky-800/80 bg-sky-950/60 font-medium text-sky-200'

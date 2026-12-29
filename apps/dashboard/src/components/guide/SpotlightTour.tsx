@@ -46,7 +46,7 @@ const ROUTE_TOURS: Record<string, SpotlightStep[]> = {
     {
       selector: '[data-tour="defi-quote"]',
       title: 'Real-Time SDEX Quote',
-      body: 'Live strict-send output quoted directly from Horizon Testnet — showing minimum received, path hops, and automatic USDC trustline bundling.',
+      body: 'Live strict-send output quoted directly from Horizon Testnet — showing minimum received, path hops, and conditional USDC trustline inclusion when required.',
     },
     {
       selector: '[data-tour="defi-policy"]',
@@ -300,7 +300,7 @@ export function SpotlightTour() {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed z-[61] rounded-xl ring-2 ring-sky-400 shadow-[0_0_28px_rgba(56,189,248,0.45)] motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out"
+        className="pointer-events-none fixed z-[61] rounded-xl ring-2 ring-sky-400 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out"
         style={{
           top: rect.top,
           left: rect.left,

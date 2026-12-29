@@ -72,15 +72,19 @@ export function AppFrame({
           hasWallet ? 'pb-20 lg:pb-0' : ''
         }`}
       >
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <header className="masthead sticky top-0 z-40 border-b border-slate-800/80 bg-canvas">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-[60px] sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:h-[60px] sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation menu"
                 aria-expanded={drawerOpen}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-500/60 lg:hidden"
+                aria-controls="mobile-navigation-drawer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-500/60 lg:hidden"
               >
                 <Menu className="h-4.5 w-4.5" aria-hidden="true" />
               </button>
@@ -128,7 +132,7 @@ export function AppFrame({
           </div>
         </header>
 
-        <main className="flex-1">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">{children}</main>
 
         <footer className="border-t border-slate-800/80 bg-canvas py-8 text-xs text-slate-400">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -285,15 +289,19 @@ export function AppFrame({
         </aside>
       </div>
 
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-surface px-3 lg:h-[60px] lg:px-8">
-          <div className="flex min-w-0 items-center gap-2 lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] lg:h-[60px] lg:px-8">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2 lg:hidden">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-500/60"
+              aria-controls="mobile-navigation-drawer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-500/60"
             >
               <Menu className="h-4.5 w-4.5" aria-hidden="true" />
             </button>
@@ -322,7 +330,9 @@ export function AppFrame({
         </header>
 
         <main
-          className={`orbit-scroll min-w-0 flex-1 overflow-x-hidden lg:overflow-y-auto lg:pb-0 ${
+          id="main-content"
+          tabIndex={-1}
+          className={`orbit-scroll min-w-0 flex-1 overflow-x-hidden outline-none lg:overflow-y-auto lg:pb-0 ${
             hasWallet ? 'pb-24' : 'pb-6'
           }`}
         >
