@@ -86,12 +86,12 @@ export function WalletSelectorModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="wallet-modal-title"
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeWalletSelector();
       }}
     >
-      <div className="relative w-full max-w-md rounded-t-3xl border border-slate-700/80 bg-[#0b1222] p-5 pb-7 shadow-2xl shadow-black/80 sm:rounded-2xl sm:p-6">
+      <div className="relative w-full max-w-md rounded-t-3xl border border-slate-700/80 bg-surface p-5 pb-7 shadow-black/80 sm:rounded-2xl sm:p-6">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-700 sm:hidden" aria-hidden="true" />
 
         <button
@@ -396,7 +396,7 @@ export function WalletSelectorModal() {
               type="button"
               disabled={connecting}
               onClick={() => void createBrowserTestnetWallet()}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-sky-700/70 bg-gradient-to-r from-sky-950/50 to-cyan-950/35 p-3.5 text-left transition-colors hover:border-sky-400 disabled:opacity-60"
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-800 bg-surface p-3.5 text-left transition-colors hover:border-sky-400 disabled:opacity-60"
             >
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-500/50 bg-sky-500/15 text-sky-300">

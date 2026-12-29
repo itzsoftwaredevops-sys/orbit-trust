@@ -9,7 +9,7 @@ export default function DefiPage() {
     <div>
       <PageHeader
         title="Agentic DeFi & Stellar DEX"
-        subtitle="Policy-gated XLM ↔ USDC swaps on Stellar Testnet's native SDEX alongside live AMM liquidity pool reserves."
+        subtitle="Preview an XLM and USDC swap, choose a limit and inspect Testnet liquidity."
         badge="Stellar Testnet · SDEX"
       />
       <LiveDefiWorkbench />

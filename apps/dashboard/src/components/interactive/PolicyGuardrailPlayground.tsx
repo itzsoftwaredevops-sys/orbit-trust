@@ -72,7 +72,7 @@ export function PolicyGuardrailPlayground() {
   const reqPct = Math.min(100 - usedPct, (amount / MAX_CUMULATIVE) * 100);
 
   return (
-    <section className="mt-6 min-w-0 max-w-full rounded-xl border border-indigo-900/70 bg-[#0d1424] p-5 shadow-sm">
+    <section className="mt-6 min-w-0 max-w-full rounded-xl border border-indigo-900/70 bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-100">

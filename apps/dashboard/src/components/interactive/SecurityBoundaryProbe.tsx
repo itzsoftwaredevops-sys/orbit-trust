@@ -94,7 +94,7 @@ export function SecurityBoundaryProbe() {
   }
 
   return (
-    <section className="mt-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm">
+    <section className="mt-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-100">

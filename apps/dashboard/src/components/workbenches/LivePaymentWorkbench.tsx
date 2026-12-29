@@ -38,13 +38,13 @@ export function LivePaymentWorkbench() {
   }
 
   return (
-    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-emerald-800/70 bg-gradient-to-br from-[#0a1c22] to-[#0a1220] p-5 shadow-sm">
+    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <CreditCard className="h-4 w-4 text-emerald-400" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-100">
-              Send a Live Testnet XLM Payment (SAC)
+              Send a Testnet payment
             </h2>
             <Badge tone="success">Real On-Chain Settlement · XLM SAC</Badge>
           </div>

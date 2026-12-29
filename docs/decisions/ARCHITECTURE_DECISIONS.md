@@ -89,3 +89,7 @@ Serve the Next.js dashboard on Vercel and the Fastify API on Render with a separ
 ## Phase 14.2.1 · Evidence separation, public projections and cold-start resilience
 
 Keep the original verified 9-table snapshot unchanged (`f2b01ec7...`) without adding synthetic rows to PostgreSQL. Expose sanitized historical Phase 4 evidence via `GET /api/v1/agent-runtime/demo-evidence` (stripping `local://` URIs, metadata URIs, and raw envelopes) so the judge dashboard clearly separates verified historical Testnet activity (`2026-12-16`), historical API development records, pending `AWAITING_SIGNATURE` intents, and live Stellar Testnet RPC health. Enforce `JUDGE_PUBLIC_COLUMNS` on every judge-permitted SQL read (zero `SELECT *` in judge mode), reject any facilitator secret key (valid or malformed) before constructing `pg.Pool` or `OrbitStellarX402Facilitator`, and apply bounded safe GET-only cold-start retries with explicit `—` fallbacks and a manual `Retry now` UI (zero background keep-alive traffic, zero mutation retries).
+
+## Phase 15 · Presentation and evidence hierarchy
+
+Use a lightweight inline SVG for the conceptual payment diagram and shared Tailwind tokens for the workspace. Keep the landing page server-rendered. Keep step selection in the existing client component, preserve the two public deep links and direct the wallet tour to the header. Native disclosure controls separate development snapshots from indexed history without changing API queries. Collapsing a disclosure is a presentation choice, never a data-access control.

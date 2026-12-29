@@ -36,7 +36,7 @@ export default async function PaymentsPage() {
     <div>
       <PageHeader
         title="Agentic Payments — x402 V2 & MPP"
-        subtitle="Verified historical HTTP 402 settlement via @x402/stellar@2.34.0 on Stellar Testnet, immutable receipts, and honest MPP adapter status."
+        subtitle="Inspect the x402 receipt and see how the server handles a repeated payment request."
         badge="x402 V2 · Historical Testnet"
       />
 

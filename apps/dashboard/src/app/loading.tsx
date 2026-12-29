@@ -11,7 +11,7 @@ export default function DashboardLoading() {
         {[0, 1, 2, 3].map((idx) => (
           <div
             key={idx}
-            className="rounded-xl border border-slate-800 bg-[#0d1424] p-4"
+            className="rounded-xl border border-slate-800 bg-surface p-4"
           >
             <div className="h-3 w-28 animate-pulse rounded bg-slate-800/70" />
             <div className="mt-3 h-7 w-20 animate-pulse rounded bg-slate-800/90" />
@@ -20,8 +20,8 @@ export default function DashboardLoading() {
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="h-56 animate-pulse rounded-xl border border-slate-800 bg-[#0d1424]" />
-        <div className="h-56 animate-pulse rounded-xl border border-slate-800 bg-[#0d1424]" />
+        <div className="h-56 animate-pulse rounded-xl border border-slate-800 bg-surface" />
+        <div className="h-56 animate-pulse rounded-xl border border-slate-800 bg-surface" />
       </div>
     </div>
   );

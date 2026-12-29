@@ -34,7 +34,7 @@ export default async function ReputationPage() {
     <div>
       <PageHeader
         title="Reputation & Verifiable Agent History"
-        subtitle="On-chain ReputationRegistry records paired with transparent, sample-size-dampened off-chain scoring (reputation-score-v1)."
+        subtitle="Review confirmed outcomes and see how they contribute to an advisory score."
         badge="authoritative: false (Derived Score)"
       />
 

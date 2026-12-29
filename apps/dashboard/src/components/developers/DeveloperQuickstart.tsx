@@ -147,7 +147,7 @@ export function DeveloperQuickstart() {
   return (
     <div className="space-y-6">
       {/* Primary SDK Quickstart */}
-      <section className="min-w-0 max-w-full rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm">
+      <section className="min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-100">
@@ -222,7 +222,7 @@ export function DeveloperQuickstart() {
 
       {/* Zero-Install HTTP Examples + Workspace Installation */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="min-w-0 max-w-full rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm">
+        <section className="min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-slate-100">
@@ -301,7 +301,7 @@ export function DeveloperQuickstart() {
           </p>
         </section>
 
-        <section className="min-w-0 max-w-full rounded-xl border border-slate-800 bg-[#0d1424] p-5 shadow-sm">
+        <section className="min-w-0 max-w-full rounded-xl border border-slate-800 bg-surface p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-100">
               SDK Installation &amp; Availability

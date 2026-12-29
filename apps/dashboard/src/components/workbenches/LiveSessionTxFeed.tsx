@@ -11,7 +11,7 @@ export function LiveSessionTxFeed() {
   if (sessionTxs.length === 0) return null;
 
   return (
-    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-emerald-800/70 bg-emerald-950/20 p-5 shadow-sm">
+    <section className="mb-6 min-w-0 max-w-full rounded-xl border border-emerald-800/70 bg-emerald-950/20 p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-emerald-400" aria-hidden="true" />

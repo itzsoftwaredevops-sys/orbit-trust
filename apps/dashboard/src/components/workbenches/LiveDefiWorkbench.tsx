@@ -181,7 +181,7 @@ export function LiveDefiWorkbench() {
     <div className="space-y-6">
       {/* Portfolio & Treasury Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
+        <div className="rounded-xl border border-slate-800 bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Wallet XLM Balance</span>
             <Badge tone="info">Native</Badge>
@@ -198,7 +198,7 @@ export function LiveDefiWorkbench() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
+        <div className="rounded-xl border border-slate-800 bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Testnet USDC Balance</span>
             <Badge tone={hasUsdcTrustline ? 'success' : 'warning'}>
@@ -215,7 +215,7 @@ export function LiveDefiWorkbench() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4 sm:col-span-2 lg:col-span-1">
+        <div className="rounded-xl border border-slate-800 bg-surface p-4 sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Escrow &amp; SDEX Status</span>
             <Badge tone="success">Live P30</Badge>
@@ -232,7 +232,7 @@ export function LiveDefiWorkbench() {
       {/* Main Grid: Policy-Gated Swap + Live AMM Pools */}
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Swap Card */}
-        <section className="rounded-2xl border border-sky-800/70 bg-gradient-to-br from-[#0b1528] to-[#0a101f] p-5 shadow-lg lg:col-span-3">
+        <section className="rounded-2xl border border-slate-800 bg-surface p-5 lg:col-span-3">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -451,7 +451,7 @@ export function LiveDefiWorkbench() {
         </section>
 
         {/* Live AMM Liquidity Pools */}
-        <section className="rounded-2xl border border-slate-800 bg-[#0d1424] p-5 lg:col-span-2">
+        <section className="rounded-2xl border border-slate-800 bg-surface p-5 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Droplets className="h-4 w-4 text-cyan-400" aria-hidden="true" />
