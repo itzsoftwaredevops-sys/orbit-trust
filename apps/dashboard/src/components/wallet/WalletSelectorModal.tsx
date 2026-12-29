@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useWallet } from '@/components/wallet/WalletContext';
+import { resolveWalletDisplayState } from '@/lib/wallet-display';
 
 export function WalletSelectorModal() {
   const {
@@ -23,7 +24,9 @@ export function WalletSelectorModal() {
     mode,
     xlmBalance,
     usdcBalance,
-    hasUsdcTrustline,
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
     connecting,
     walletError,
     freighterDetected,
@@ -35,8 +38,17 @@ export function WalletSelectorModal() {
     connectFreighter,
     createBrowserTestnetWallet,
     fundActiveWallet,
+    refreshBalance,
     disconnect,
   } = useWallet();
+
+  const display = resolveWalletDisplayState({
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
+    xlmBalance,
+    usdcBalance,
+  });
 
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -293,26 +305,30 @@ export function WalletSelectorModal() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
                 <div className="text-[11px] text-slate-400">Testnet XLM Balance</div>
-                <div className="mt-1 font-mono text-base font-semibold text-white">
-                  {xlmBalance !== null
-                    ? Number(xlmBalance).toLocaleString(undefined, { maximumFractionDigits: 4 })
-                    : 'Balance unavailable'}
+                <div className="mt-1 font-mono text-base font-semibold tabular-nums text-white">
+                  {display.xlmDisplay}
                 </div>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
                 <div className="text-[11px] text-slate-400">USDC (Testnet)</div>
-                <div className="mt-1 font-mono text-base font-semibold text-sky-300">
-                  {usdcBalance === null
-                    ? 'Balance unavailable'
-                    : hasUsdcTrustline
-                      ? Number(usdcBalance).toLocaleString(undefined, { maximumFractionDigits: 4 })
-                      : '0'}
+                <div className="mt-1 font-mono text-base font-semibold tabular-nums text-sky-300">
+                  {display.usdcDisplay}
                 </div>
-                {usdcBalance !== null && !hasUsdcTrustline ? (
-                  <div className="mt-0.5 text-[10px] text-slate-500">Auto-added on swap</div>
+                {display.trustlineDetailNote ? (
+                  <div className="mt-0.5 text-[10px] text-slate-400">{display.trustlineDetailNote}</div>
                 ) : null}
               </div>
             </div>
+            {display.canRetryLookup ? (
+              <button
+                type="button"
+                onClick={() => void refreshBalance()}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-sky-300 hover:border-sky-500"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Retry balance check
+              </button>
+            ) : null}
 
             <div className="flex flex-col gap-2">
               <button

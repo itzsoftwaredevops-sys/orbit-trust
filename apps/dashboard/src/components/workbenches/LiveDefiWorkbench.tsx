@@ -8,11 +8,16 @@ import {
   CheckCircle2,
   Droplets,
   Loader2,
+  RefreshCw,
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
 import { useWallet } from '@/components/wallet/WalletContext';
 import { Badge, StellarExplorerLink } from '@/components/ui/Primitives';
+import {
+  getTrustlineDisclosure,
+  resolveWalletDisplayState,
+} from '@/lib/wallet-display';
 
 interface QuoteData {
   direction: 'XLM_TO_USDC' | 'USDC_TO_XLM';
@@ -37,12 +42,28 @@ export function LiveDefiWorkbench() {
     xlmBalance,
     usdcBalance,
     hasUsdcTrustline,
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
     connecting,
     onChainCounts,
     openWalletSelector,
     executeAction,
     refreshBalance,
   } = useWallet();
+
+  const walletDisplay = resolveWalletDisplayState({
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
+    xlmBalance,
+    usdcBalance,
+  });
+  const trustlineDisclosure = getTrustlineDisclosure(
+    direction,
+    connectionStatus,
+    trustlineStatus
+  );
 
   const [direction, setDirection] = useState<'XLM_TO_USDC' | 'USDC_TO_XLM'>('XLM_TO_USDC');
   const [amount, setAmount] = useState('5');
@@ -182,37 +203,50 @@ export function LiveDefiWorkbench() {
       {/* Portfolio & Treasury Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-xl border border-slate-800 bg-surface p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
             <span>Wallet XLM Balance</span>
             <Badge tone="info">Native</Badge>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-white">
-            {publicKey
-              ? xlmBalance !== null
-                ? `${Number(xlmBalance).toLocaleString(undefined, { maximumFractionDigits: 4 })} XLM`
-                : 'Balance unavailable'
-              : 'Not Connected'}
+          <div
+            className="mt-2 font-mono text-2xl font-bold tabular-nums text-white"
+            aria-live="polite"
+          >
+            {walletDisplay.xlmDisplay}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
-            Stellar Testnet · No real monetary value
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>Stellar Testnet · No real monetary value</span>
+            {walletDisplay.canRetryLookup ? (
+              <button
+                type="button"
+                onClick={() => void refreshBalance()}
+                className="inline-flex items-center gap-1 font-medium text-sky-300 hover:text-sky-200 hover:underline"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                Retry
+              </button>
+            ) : null}
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-surface p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
             <span>Testnet USDC Balance</span>
-            <Badge tone={hasUsdcTrustline ? 'success' : 'warning'}>
-              {hasUsdcTrustline ? 'Trustline Active' : 'Auto-Created'}
+            <Badge tone={walletDisplay.trustlineBadgeTone}>
+              {walletDisplay.trustlineBadgeLabel}
             </Badge>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-sky-300">
-            {publicKey
-              ? `${Number(usdcBalance ?? 0).toLocaleString(undefined, { maximumFractionDigits: 4 })} USDC`
-              : '—'}
+          <div
+            className="mt-2 font-mono text-2xl font-bold tabular-nums text-sky-300"
+            aria-live="polite"
+          >
+            {walletDisplay.usdcDisplay}
           </div>
           <div className="mt-1 font-mono text-[11px] text-slate-500">
             Issuer: GBBD47…FLA5 (Circle Testnet)
           </div>
+          {walletDisplay.trustlineDetailNote ? (
+            <p className="mt-1 text-[11px] text-slate-400">{walletDisplay.trustlineDetailNote}</p>
+          ) : null}
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-surface p-4 sm:col-span-2 lg:col-span-1">
@@ -263,13 +297,13 @@ export function LiveDefiWorkbench() {
           <form onSubmit={handleSwap} className="space-y-4">
             {/* Pay Input */}
             <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                 <span>You Pay</span>
-                <span className="font-mono text-slate-300">
+                <span className="font-mono tabular-nums text-slate-300">
                   {sendAssetCode} ·{' '}
                   {direction === 'XLM_TO_USDC'
-                    ? `${Number(xlmBalance ?? 0).toFixed(2)} avail`
-                    : `${Number(usdcBalance ?? 0).toFixed(2)} avail`}
+                    ? walletDisplay.xlmAvailableLabel
+                    : walletDisplay.usdcAvailableLabel}
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-3">
@@ -340,8 +374,8 @@ export function LiveDefiWorkbench() {
                     </strong>
                   </span>
                   <span>Hops: {quote.path.length}</span>
-                  {direction === 'XLM_TO_USDC' && !hasUsdcTrustline ? (
-                    <span className="text-sky-300">+ Bundles USDC trustline</span>
+                  {trustlineDisclosure ? (
+                    <span className="text-sky-300">{trustlineDisclosure}</span>
                   ) : null}
                 </div>
               ) : null}
@@ -405,7 +439,11 @@ export function LiveDefiWorkbench() {
             <button
               type="submit"
               data-tour="defi-swap-btn"
-              disabled={swapping || connecting || (Boolean(publicKey) && (blockedByPolicy || !quote))}
+              disabled={
+                swapping ||
+                connecting ||
+                (Boolean(publicKey) && (blockedByPolicy || !quote || !walletDisplay.canTransact))
+              }
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-55"
             >
               {!publicKey ? (

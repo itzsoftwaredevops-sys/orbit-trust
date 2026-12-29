@@ -4,16 +4,29 @@ import React from 'react';
 import { ChevronDown, Loader2, Wallet } from 'lucide-react';
 import { WalletSelectorModal } from '@/components/wallet/WalletSelectorModal';
 import { useWallet } from '@/components/wallet/WalletContext';
+import { resolveWalletDisplayState } from '@/lib/wallet-display';
 
 export function WalletBar() {
   const {
     publicKey,
     mode,
     xlmBalance,
+    usdcBalance,
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
     connecting,
     sessionTxs,
     openWalletSelector,
   } = useWallet();
+
+  const display = resolveWalletDisplayState({
+    connectionStatus,
+    balanceStatus,
+    trustlineStatus,
+    xlmBalance,
+    usdcBalance,
+  });
 
   return (
     <>
@@ -31,12 +44,10 @@ export function WalletBar() {
             </span>
             <span className="hidden text-slate-500 sm:inline">·</span>
             <span
-              className="hidden font-mono text-slate-100 sm:inline"
-              title={xlmBalance === null ? 'Balance unavailable' : undefined}
+              className="hidden font-mono tabular-nums text-slate-100 sm:inline"
+              title={display.walletBarBalanceLabel === 'Balance unavailable' ? 'Balance unavailable' : undefined}
             >
-              {xlmBalance !== null
-                ? `${Number(xlmBalance).toLocaleString(undefined, { maximumFractionDigits: 2 })} XLM`
-                : 'Balance unavailable'}
+              {display.walletBarBalanceLabel}
             </span>
             {mode === 'freighter' ? (
               <span className="hidden rounded bg-indigo-900/70 px-1.5 py-0.5 text-[10px] font-medium text-indigo-200 md:inline">
@@ -60,7 +71,7 @@ export function WalletBar() {
             data-tour="connect-wallet"
             disabled={connecting}
             onClick={openWalletSelector}
-            className="inline-flex items-center gap-1.5 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-60 sm:px-3.5"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-sky-500 px-2.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-60 min-[375px]:px-3 sm:px-3.5"
           >
             {connecting ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
