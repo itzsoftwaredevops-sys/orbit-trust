@@ -42,6 +42,8 @@ Instead of handing an AI agent an unrestricted private key or trusting an opaque
 
 ---
 
+[Project overview · ORBIT TRUST on Stellar Testnet](https://abdulganiyyu-dev.web.app/projects/orbit-trust)
+
 ## 2. Why ORBIT TRUST Exists
 
 AI agents are shifting from answering prompts to buying data, calling paid APIs, and hiring specialist agents. Financial rails built only for human operators break down when software acts autonomously at machine speed:
